@@ -70,6 +70,17 @@ class ReceiversTest {
     }
 
     @Test
+    fun anAlarmThatMayNotStartRingingSaysSoInsteadOfCrashing() {
+        AlarmService.startService = { _, _ -> throw IllegalStateException("startForegroundService() not allowed") }
+        repo.upsert(Alarm(id = 1, hour = 6, minute = 15, label = "Work"))
+        receive(AlarmReceiver.ACTION_FIRE, 1)
+
+        val missed = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+            .map { shadowOf(it) }.single { it.contentTitle == "Missed alarm: 06:15 · Work" }
+        assertEquals("Couldn't ring: alarms & reminders aren't allowed for this app", missed.contentText)
+    }
+
+    @Test
     fun firedRepeatingAlarmSchedulesItsNextDay() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, snoozedUntil = System.currentTimeMillis()))
         val now = System.currentTimeMillis()

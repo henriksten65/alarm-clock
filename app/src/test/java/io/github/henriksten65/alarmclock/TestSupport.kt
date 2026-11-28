@@ -39,6 +39,7 @@ object TestSupport {
         Stopwatch.resetForTests()
         TimerPresets.resetForTests()
         resetMovedPrefsForTests()
+        AlarmService.resetForTests()
     }
 
     /** Lets timer [id]'s time run out, then delivers its AlarmManager alarm. */

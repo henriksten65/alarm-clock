@@ -3,7 +3,6 @@ package io.github.henriksten65.alarmclock
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 
 /** Receives the AlarmManager trigger plus the Snooze / Dismiss notification actions. */
 class AlarmReceiver : BroadcastReceiver() {
@@ -39,10 +38,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         // Alarms set with setAlarmClock() are allowed to start a foreground service from the background.
-        ContextCompat.startForegroundService(
-            context,
-            Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, alarmId),
-        )
+        AlarmService.ring(context, alarmId)
     }
 
     companion object {

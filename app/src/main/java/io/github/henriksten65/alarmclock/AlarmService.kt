@@ -26,6 +26,8 @@ import androidx.core.net.toUri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -313,6 +315,35 @@ class AlarmService : Service() {
         @VisibleForTesting
         internal fun setRingingForTests(id: Int?) {
             _ringingAlarmId.value = id
+        }
+
+        /** Tests: the real [startService] again. */
+        @VisibleForTesting
+        internal fun resetForTests() {
+            startService = ::startForegroundService
+        }
+
+        /**
+         * Starts ringing [ringId] (an alarm id, or a timer's [Timer.ringId]). Android 12+ lets a
+         * foreground service start from the background only after an exact alarm; when it refuses
+         * (e.g. Android 12/12L with exact alarms off, where a timer's alarm is inexact), this posts a
+         * "Missed" notification saying so instead of crashing.
+         */
+        fun ring(context: Context, ringId: Int) {
+            try {
+                startService(context, Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, ringId))
+            } catch (e: IllegalStateException) {
+                Log.w("AlarmService", "Can't ring $ringId", e)
+                notifyMissedRing(context, ringId, context.getString(R.string.missed_no_exact_alarms))
+            }
+        }
+
+        /** Starts the service; tests replace it to see what happens when Android refuses. */
+        @VisibleForTesting
+        internal var startService: (Context, Intent) -> Unit = ::startForegroundService
+
+        private fun startForegroundService(context: Context, intent: Intent) {
+            ContextCompat.startForegroundService(context, intent)
         }
 
         /** A "Missed …" notification for whatever rang as [ringId] (an alarm or a timer), with [text] saying why. */

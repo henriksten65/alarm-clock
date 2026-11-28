@@ -453,7 +453,7 @@ class TimerTest {
     @Test
     fun aTimerThatMayNotStartRingingSaysSoInsteadOfCrashing() {
         // Android 12/12L with exact alarms not allowed: the system refuses the foreground service.
-        Timer.startRingService = { _, _ -> throw IllegalStateException("startForegroundService() not allowed") }
+        AlarmService.startService = { _, _ -> throw IllegalStateException("startForegroundService() not allowed") }
         val eggs = Timer.add(context, 5 * 60_000L, "Eggs")
         Timer.start(context, eggs)
         TestSupport.timerDone(eggs)
