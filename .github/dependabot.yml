@@ -1,0 +1,22 @@
+# Weekly pull requests for library and GitHub Actions updates. Versions must be at least 14 days
+# old (the project's rule, HANDOFF.md §3); related libraries come as one pull request.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      androidx-and-compose:
+        patterns: ["androidx.*", "org.jetbrains.kotlin*", "com.android.*"]
+      test:
+        patterns: ["junit*", "org.robolectric*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
