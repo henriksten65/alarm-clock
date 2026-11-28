@@ -4,7 +4,13 @@ import android.app.Application
 import android.content.Intent
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import io.github.henriksten65.alarmclock.ui.HOLD_TO_DISMISS_MILLIS
+import org.junit.Assert.assertNull
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -104,6 +110,41 @@ class RingActivityTest {
         assertEquals(AlarmService::class.java.name, stoppedService())
         assertTrue(scenario.isFinishing())
         assertFalse(repo.get(1)!!.isSnoozed())
+    }
+
+    @Test
+    fun withHoldToDismissATapOnlyExplains() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        TestSupport.settings.setHoldToDismiss(true)
+        TestSupport.setRingingAlarmId(1)
+        val scenario = launch(1)
+        compose.onNodeWithText("Dismiss").performClick()
+        compose.waitForIdle()
+        assertNull(stoppedService())
+        assertFalse(scenario.isFinishing())
+        assertEquals("Hold the button to stop the alarm", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun withHoldToDismissHoldingASecondStopsRinging() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        TestSupport.settings.setHoldToDismiss(true)
+        TestSupport.setRingingAlarmId(1)
+        val scenario = launch(1)
+        compose.onNodeWithText("Dismiss").performTouchInput { longClick(durationMillis = HOLD_TO_DISMISS_MILLIS + 200L) }
+        compose.waitForIdle()
+        assertEquals(AlarmService::class.java.name, stoppedService())
+        assertTrue(scenario.isFinishing())
+    }
+
+    @Test
+    fun withHoldToDismissScreenReadersCanStillDismiss() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        TestSupport.settings.setHoldToDismiss(true)
+        TestSupport.setRingingAlarmId(1)
+        launch(1)
+        compose.onNodeWithText("Dismiss").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(AlarmService::class.java.name, stoppedService())
     }
 
     @Test

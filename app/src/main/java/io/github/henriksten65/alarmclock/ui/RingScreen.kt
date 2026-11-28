@@ -1,6 +1,23 @@
 package io.github.henriksten65.alarmclock.ui
 
 import androidx.annotation.DrawableRes
+import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +62,7 @@ fun RingScreen(
 ) {
     val context = LocalContext.current
     val snoozeMinutes = remember { AppSettings.getInstance(context).snoozeMinutes.value }
+    val holdToDismiss = remember { AppSettings.getInstance(context).holdToDismiss.value }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -75,13 +93,63 @@ fun RingScreen(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(64.dp))
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                Text(dismissText, style = MaterialTheme.typography.titleLarge)
+            if (holdToDismiss) {
+                HoldButton(dismissText, onDismiss, Modifier.fillMaxWidth().height(64.dp))
+            } else {
+                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                    Text(dismissText, style = MaterialTheme.typography.titleLarge)
+                }
             }
             Spacer(Modifier.height(16.dp))
             OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text(snoozeText ?: stringResource(R.string.snooze_minutes, snoozeMinutes))
             }
         }
+    }
+}
+
+/** How long the Dismiss button has to be held with [AppSettings.holdToDismiss]. */
+internal const val HOLD_TO_DISMISS_MILLIS = 1_000
+
+/**
+ * A button that only acts after being held for [HOLD_TO_DISMISS_MILLIS], filling up meanwhile, so a
+ * sleepy tap can't stop the alarm. A short tap explains it. Screen readers get a normal click action,
+ * since holding isn't possible there.
+ */
+@Composable
+private fun HoldButton(text: String, onHeld: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val shape = ButtonDefaults.shape
+    val colors = MaterialTheme.colorScheme
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .clip(shape)
+            .background(colors.primary.copy(alpha = 0.55f))
+            .drawBehind { drawRect(colors.primary, size = size.copy(width = size.width * progress.value)) }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick { onHeld(); true }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        val hold = scope.launch {
+                            progress.animateTo(1f, tween(HOLD_TO_DISMISS_MILLIS, easing = LinearEasing))
+                            onHeld()
+                        }
+                        val released = tryAwaitRelease()
+                        if (hold.isActive) {
+                            hold.cancel()
+                            scope.launch { progress.animateTo(0f, tween(150)) }
+                            if (released) Toast.makeText(context, R.string.hold_to_dismiss_hint, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
+            },
+    ) {
+        Text(text, style = MaterialTheme.typography.titleLarge, color = colors.onPrimary)
     }
 }

@@ -84,6 +84,9 @@
     <string name="vibrate">Vibrera</string>
     <string name="gradual_volume">Gradvis högre</string>
     <string name="gradual_volume_hint">Börjar tyst och når larmvolymen efter 30 sekunder.</string>
+    <string name="hold_to_dismiss">Håll in för att stänga av</string>
+    <string name="hold_to_dismiss_setting_hint">Stäng av på larmskärmen måste hållas in en sekund, så att ett sömnigt tryck inte stoppar larmet.</string>
+    <string name="hold_to_dismiss_hint">Håll in knappen för att stoppa larmet</string>
     <string name="alarm_list">Larmlistan</string>
     <string name="show_skip_next">Visa ”Hoppa över nästa”</string>
     <string name="show_skip_next_hint">En knapp på upprepade larm som hoppar över bara nästa ringning.</string>

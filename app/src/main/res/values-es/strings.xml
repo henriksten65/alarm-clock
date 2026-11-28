@@ -86,6 +86,9 @@
     <string name="vibrate">Vibrar</string>
     <string name="gradual_volume">Volumen progresivo</string>
     <string name="gradual_volume_hint">Empieza bajo y alcanza el volumen de la alarma a los 30 segundos.</string>
+    <string name="hold_to_dismiss">Mantener para descartar</string>
+    <string name="hold_to_dismiss_setting_hint">El botón para descartar en la pantalla de alarma debe mantenerse un segundo, para que un toque medio dormido no la detenga.</string>
+    <string name="hold_to_dismiss_hint">Mantén pulsado el botón para detener la alarma</string>
     <string name="alarm_list">Lista de alarmas</string>
     <string name="show_skip_next">Mostrar «Omitir la siguiente»</string>
     <string name="show_skip_next_hint">Un botón en las alarmas repetidas que omite solo su próximo sonido.</string>

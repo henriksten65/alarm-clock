@@ -86,6 +86,9 @@
     <string name="vibrate">Vibrar</string>
     <string name="gradual_volume">Volume gradual</string>
     <string name="gradual_volume_hint">Começa baixo e chega ao volume do alarme depois de 30 segundos.</string>
+    <string name="hold_to_dismiss">Segurar para dispensar</string>
+    <string name="hold_to_dismiss_setting_hint">O botão de dispensar na tela do alarme precisa ser segurado por um segundo, para que um toque sonolento não pare o alarme.</string>
+    <string name="hold_to_dismiss_hint">Segure o botão para parar o alarme</string>
     <string name="alarm_list">Lista de alarmes</string>
     <string name="show_skip_next">Mostrar “Pular o próximo”</string>
     <string name="show_skip_next_hint">Um botão nos alarmes repetidos que pula só o próximo toque.</string>

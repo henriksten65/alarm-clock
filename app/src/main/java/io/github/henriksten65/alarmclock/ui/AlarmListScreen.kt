@@ -386,6 +386,7 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
     val autoStopMinutes by settings.autoStopMinutes.collectAsStateWithLifecycle()
     val vibrate by settings.vibrate.collectAsStateWithLifecycle()
     val gradualVolume by settings.gradualVolume.collectAsStateWithLifecycle()
+    val holdToDismiss by settings.holdToDismiss.collectAsStateWithLifecycle()
     val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val keypadLayout by settings.keypadLayout.collectAsStateWithLifecycle()
     val showSkipNext by settings.showSkipNext.collectAsStateWithLifecycle()
@@ -448,6 +449,8 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
                 SwitchRow(R.string.vibrate, checked = vibrate, onCheckedChange = settings::setVibrate)
                 SwitchRow(R.string.gradual_volume, checked = gradualVolume, onCheckedChange = settings::setGradualVolume)
                 SettingsHint(R.string.gradual_volume_hint)
+                SwitchRow(R.string.hold_to_dismiss, checked = holdToDismiss, onCheckedChange = settings::setHoldToDismiss)
+                SettingsHint(R.string.hold_to_dismiss_setting_hint)
 
                 HorizontalDivider(Modifier.padding(vertical = 16.dp))
 

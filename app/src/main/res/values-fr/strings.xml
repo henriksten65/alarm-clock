@@ -86,6 +86,9 @@
     <string name="vibrate">Vibreur</string>
     <string name="gradual_volume">Volume progressif</string>
     <string name="gradual_volume_hint">Commence doucement et atteint le volume de l\'alarme après 30 secondes.</string>
+    <string name="hold_to_dismiss">Maintenir pour arrêter</string>
+    <string name="hold_to_dismiss_setting_hint">Le bouton d\'arrêt de l\'écran d\'alarme doit être maintenu une seconde, pour qu\'un geste endormi n\'arrête pas l\'alarme.</string>
+    <string name="hold_to_dismiss_hint">Maintenez le bouton pour arrêter l\'alarme</string>
     <string name="alarm_list">Liste des alarmes</string>
     <string name="show_skip_next">Afficher « Ignorer la prochaine »</string>
     <string name="show_skip_next_hint">Un bouton sur les alarmes répétées qui ignore seulement leur prochaine sonnerie.</string>

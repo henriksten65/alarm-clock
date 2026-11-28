@@ -83,6 +83,9 @@
     <string name="vibrate">Vibrate</string>
     <string name="gradual_volume">Gradually louder</string>
     <string name="gradual_volume_hint">Starts quietly and reaches the alarm volume after 30 seconds.</string>
+    <string name="hold_to_dismiss">Hold to dismiss</string>
+    <string name="hold_to_dismiss_setting_hint">Dismiss on the ring screen has to be held for a second, so a sleepy tap doesn\'t stop the alarm.</string>
+    <string name="hold_to_dismiss_hint">Hold the button to stop the alarm</string>
     <string name="alarm_list">Alarm list</string>
     <string name="show_skip_next">Show “Skip next”</string>
     <string name="show_skip_next_hint">A button on repeating alarms that skips just their next ring.</string>

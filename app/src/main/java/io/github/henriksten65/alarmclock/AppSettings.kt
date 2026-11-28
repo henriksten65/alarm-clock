@@ -103,6 +103,15 @@ class AppSettings private constructor(context: Context) {
         prefs.edit { putBoolean(KEY_GRADUAL_VOLUME, enabled) }
     }
 
+    /** Whether Dismiss on the ring screen must be held for a second instead of tapped (off by default). */
+    private val _holdToDismiss = MutableStateFlow(prefs.getBoolean(KEY_HOLD_TO_DISMISS, false))
+    val holdToDismiss: StateFlow<Boolean> = _holdToDismiss.asStateFlow()
+
+    fun setHoldToDismiss(enabled: Boolean) {
+        _holdToDismiss.value = enabled
+        prefs.edit { putBoolean(KEY_HOLD_TO_DISMISS, enabled) }
+    }
+
     /** Whether repeating alarms' cards show a "Skip next" button (on by default). */
     private val _showSkipNext = MutableStateFlow(prefs.getBoolean(KEY_SHOW_SKIP_NEXT, true))
     val showSkipNext: StateFlow<Boolean> = _showSkipNext.asStateFlow()
@@ -157,6 +166,7 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_AUTO_STOP_MINUTES = "auto_stop_minutes"
         private const val KEY_VIBRATE = "vibrate"
         private const val KEY_GRADUAL_VOLUME = "gradual_volume"
+        private const val KEY_HOLD_TO_DISMISS = "hold_to_dismiss"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_KEYPAD_LAYOUT = "keypad_layout"
         private const val KEY_SHOW_SKIP_NEXT = "show_skip_next"
