@@ -1,5 +1,11 @@
 package io.github.henriksten65.alarmclock.ui
 
+import io.github.henriksten65.alarmclock.TimerPresets
+import io.github.henriksten65.alarmclock.TimerPreset
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.BorderStroke
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -122,6 +128,12 @@ fun TimerScreen(modifier: Modifier = Modifier) {
     BackHandler(enabled = canCancel) { closeEntry() }
 
     var renaming by rememberSaveable { mutableStateOf<Int?>(null) }
+    val presets by TimerPresets.presets(context).collectAsStateWithLifecycle()
+    var deletingPreset by rememberSaveable { mutableStateOf<Int?>(null) }
+    val startPreset = { preset: TimerPreset ->
+        TimerPresets.start(context, preset)
+        closeEntry()
+    }
 
     val shortWindow = isShortWindow()
 
@@ -186,6 +198,17 @@ fun TimerScreen(modifier: Modifier = Modifier) {
                         Timer.add(context, millis, label)
                         adding = false
                     },
+                    presets = presets,
+                    onPreset = startPreset,
+                    onLongPressPreset = { deletingPreset = it.id },
+                    onSavePreset = { millis, label ->
+                        val message = when {
+                            TimerPresets.add(context, millis, label) -> R.string.preset_saved
+                            presets.size >= TimerPresets.MAX -> R.string.presets_full
+                            else -> R.string.preset_exists
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    },
                 )
             } else {
                 TimerList(
@@ -193,8 +216,31 @@ fun TimerScreen(modifier: Modifier = Modifier) {
                     ringingTimerId = ringingTimerId,
                     onRename = { renaming = it },
                     onEdit = { editing = it },
+                    presets = presets,
+                    onPreset = startPreset,
+                    onLongPressPreset = { deletingPreset = it.id },
                 )
             }
+        }
+    }
+
+    deletingPreset?.let { id ->
+        val preset = presets.firstOrNull { it.id == id }
+        if (preset == null) {
+            deletingPreset = null
+        } else {
+            AlertDialog(
+                onDismissRequest = { deletingPreset = null },
+                title = { Text(stringResource(R.string.delete_preset)) },
+                text = { Text(presetText(preset)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        TimerPresets.delete(context, id)
+                        deletingPreset = null
+                    }) { Text(stringResource(R.string.delete)) }
+                },
+                dismissButton = { TextButton(onClick = { deletingPreset = null }) { Text(stringResource(R.string.cancel)) } },
+            )
         }
     }
 
@@ -216,7 +262,15 @@ fun TimerScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TimerList(timers: List<TimerState>, ringingTimerId: Int?, onRename: (Int) -> Unit, onEdit: (Int) -> Unit) {
+private fun TimerList(
+    timers: List<TimerState>,
+    ringingTimerId: Int?,
+    onRename: (Int) -> Unit,
+    onEdit: (Int) -> Unit,
+    presets: List<TimerPreset>,
+    onPreset: (TimerPreset) -> Unit,
+    onLongPressPreset: (TimerPreset) -> Unit,
+) {
     val context = LocalContext.current
     // One clock for all cards, ticking while any timer runs.
     val nowElapsed = rememberElapsedNow(ticking = timers.any { it.status == TimerStatus.RUNNING }, intervalMillis = 100)
@@ -228,6 +282,7 @@ private fun TimerList(timers: List<TimerState>, ringingTimerId: Int?, onRename: 
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        PresetChips(presets, onPreset, onLongPressPreset)
         timers.forEach { timer ->
             TimerCard(
                 timer = timer,
@@ -399,6 +454,11 @@ private fun TimerEntry(
     initialLabel: String = "",
     confirmRes: Int = R.string.start,
     onConfirm: (millis: Long, label: String) -> Unit,
+    // Only for a new timer: start one from a preset, or save what's typed as one.
+    presets: List<TimerPreset> = emptyList(),
+    onPreset: (TimerPreset) -> Unit = {},
+    onLongPressPreset: (TimerPreset) -> Unit = {},
+    onSavePreset: ((millis: Long, label: String) -> Unit)? = null,
 ) {
     // Shows the last time used (or the edited timer's); typing replaces it (like the typed alarm time).
     var digits by rememberSaveable { mutableStateOf(millisToTimerDigits(initialMillis)) }
@@ -434,12 +494,27 @@ private fun TimerEntry(
             TimerEntryDisplay(digits, selected = replaceOnType)
         }
         val start = @Composable {
-            Button(
-                onClick = { onConfirm(millis, label) },
-                enabled = millis > 0,
-                modifier = Modifier.widthIn(min = 200.dp).height(56.dp),
-            ) { Text(stringResource(confirmRes), style = MaterialTheme.typography.titleMedium) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Button(
+                    onClick = { onConfirm(millis, label) },
+                    enabled = millis > 0,
+                    modifier = Modifier.widthIn(min = 200.dp).height(56.dp),
+                ) { Text(stringResource(confirmRes), style = MaterialTheme.typography.titleMedium) }
+                if (onSavePreset != null) {
+                    TextButton(
+                        onClick = {
+                            onSavePreset(millis, label)
+                            // The next digits start a new time instead of adding to the saved one.
+                            replaceOnType = true
+                        },
+                        enabled = millis > 0,
+                    ) {
+                        Text(stringResource(R.string.save_preset))
+                    }
+                }
+            }
         }
+        val presetChips = @Composable { PresetChips(presets, onPreset, onLongPressPreset, Modifier.widthIn(max = 360.dp)) }
         val keypad = @Composable { Keypad(keySize, keypadLayout, ::type, ::backspace) }
         if (wide) {
             Row(
@@ -448,6 +523,7 @@ private fun TimerEntry(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    presetChips()
                     labelField()
                     Spacer(Modifier.height(16.dp))
                     display()
@@ -458,6 +534,7 @@ private fun TimerEntry(
             }
         } else {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                presetChips()
                 labelField()
                 Spacer(Modifier.height(16.dp))
                 display()
@@ -483,4 +560,47 @@ private fun TimerEntryDisplay(digits: String, selected: Boolean) {
         }
     }
     Text(text, style = MaterialTheme.typography.displayMedium, maxLines = 1, modifier = Modifier.selectedHighlight(selected))
+}
+
+/** "Eggs · 7:00", or just "7:00" without a label. */
+@Composable
+private fun presetText(preset: TimerPreset): String =
+    if (preset.label.isBlank()) formatDuration(preset.durationMillis) else "${preset.label} · ${formatDuration(preset.durationMillis)}"
+
+/** The presets as chips: a tap starts a timer, a long press offers to delete the preset. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PresetChips(
+    presets: List<TimerPreset>,
+    onPreset: (TimerPreset) -> Unit,
+    onLongPress: (TimerPreset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (presets.isEmpty()) return
+    FlowRow(
+        modifier.fillMaxWidth().padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        presets.forEach { preset ->
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .combinedClickable(
+                        onClickLabel = stringResource(R.string.start),
+                        onLongClickLabel = stringResource(R.string.delete_preset),
+                        onClick = { onPreset(preset) },
+                        onLongClick = { onLongPress(preset) },
+                    ),
+            ) {
+                Text(
+                    presetText(preset),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 16.dp),
+                )
+            }
+        }
+    }
 }

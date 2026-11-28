@@ -3,4 +3,5 @@
 <full-backup-content>
     <include domain="device_sharedpref" path="alarms.xml" />
     <include domain="device_sharedpref" path="settings.xml" />
+    <include domain="device_sharedpref" path="timer_presets.xml" />
 </full-backup-content>

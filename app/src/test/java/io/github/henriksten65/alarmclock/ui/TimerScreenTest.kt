@@ -1,5 +1,9 @@
 package io.github.henriksten65.alarmclock.ui
 
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
+import org.robolectric.shadows.ShadowToast
+import io.github.henriksten65.alarmclock.TimerPresets
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +87,39 @@ class TimerScreenTest {
         tap("Alarms")
         tap("Undo")
         assertEquals(alarm, TestSupport.repository.get(1))
+    }
+
+    @Test
+    fun savingAPresetAndStartingATimerFromItsChip() {
+        showTimer()
+        compose.onNodeWithText("Label").performTextInput("Eggs")
+        listOf("7", "0", "0").forEach { tap(it) }
+        tap("Save as preset")
+        assertEquals("Preset saved", ShadowToast.getTextOfLatestToast())
+        compose.onNodeWithText("Eggs · 7:00").assertExists()
+        // Typing after saving starts a new time.
+        listOf("3", "0", "0").forEach { tap(it) }
+        compose.onNodeWithText("00h  03m  00s").assertExists()
+
+        tap("Eggs · 7:00")
+        val timer = Timer.timers(context).value.single()
+        assertEquals("Eggs", timer.label)
+        assertEquals(7 * 60_000L, timer.durationMillis)
+        // Now on the list, where the chip starts another one.
+        tap("Eggs · 7:00")
+        assertEquals(2, Timer.timers(context).value.size)
+    }
+
+    @Test
+    fun longPressOnAPresetOffersToDeleteIt() {
+        TimerPresets.add(context, 3 * 60_000L, "")
+        showTimer()
+        compose.onNodeWithText("3:00").performTouchInput { longClick() }
+        settle()
+        compose.onNodeWithText("Delete preset?").assertExists()
+        tap("Delete")
+        assertTrue(TimerPresets.presets(context).value.isEmpty())
+        assertTrue("no timer was started", Timer.timers(context).value.isEmpty())
     }
 
     @Test
