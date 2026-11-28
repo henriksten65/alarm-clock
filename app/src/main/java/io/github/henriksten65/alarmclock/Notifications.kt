@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 
 /** Posts [notification]; does nothing when notifications are off (the app already shows a banner about that). */
 internal fun notifyIfAllowed(context: Context, id: Int, notification: Notification) {
@@ -58,13 +59,15 @@ internal fun openAppIntent(context: Context, requestCode: Int = 0): PendingInten
 )
 
 /**
- * Opens the app on [tab] ([MainActivity.TAB_TIMER] or [MainActivity.TAB_STOPWATCH]). Each tab needs
- * its own [requestCode]: extras don't tell PendingIntents apart, so they would replace each other.
+ * Opens the app on [tab] ([MainActivity.TAB_TIMER] or [MainActivity.TAB_STOPWATCH]). Extras don't tell
+ * PendingIntents apart, so the data URI does: without it, [openAppIntent] for alarm 1 or 2 (same
+ * request code) replaced the tab, and the other way round.
  */
 internal fun openTabIntent(context: Context, tab: String, requestCode: Int): PendingIntent = PendingIntent.getActivity(
     context,
     requestCode,
     Intent(context, MainActivity::class.java)
+        .setData("tab://$tab".toUri())
         .putExtra(MainActivity.EXTRA_TAB, tab)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
