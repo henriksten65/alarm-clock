@@ -340,7 +340,7 @@ object Timer {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             ),
         )
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_BASE)
+        NotificationManagerCompat.from(context).cancel(OLD_NOTIFICATION_ID)
         return list
     }
 
@@ -370,11 +370,11 @@ object Timer {
         }
         builder.addAction(0, context.getString(R.string.add_minute), action(context, TimerReceiver.ACTION_ADD_MINUTE, state.id))
             .addAction(0, context.getString(R.string.reset), action(context, TimerReceiver.ACTION_RESET, state.id))
-        notifyIfAllowed(context, NOTIFICATION_ID_BASE + state.id, builder.build())
+        notifyIfAllowed(context, NotificationTag.TIMER, state.id, builder.build())
     }
 
     private fun hideNotification(context: Context, id: Int) {
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_BASE + id)
+        cancelNotification(context, NotificationTag.TIMER, id)
     }
 
     fun createNotificationChannel(context: Context) =
@@ -396,7 +396,8 @@ object Timer {
     const val CHANNEL_ID = "timer"
     const val EARLY_TOLERANCE_MILLIS = 1_000L
     private const val TAG = "Timer"
-    private const val NOTIFICATION_ID_BASE = 3000
+    /** Version 3.0's single timer's notification. */
+    private const val OLD_NOTIFICATION_ID = 3000
     private const val KEY_TIMERS = "timers"
     private const val KEY_LAST_ID = "last_id"
     /** Also the old single timer's set time, so it carries over. */

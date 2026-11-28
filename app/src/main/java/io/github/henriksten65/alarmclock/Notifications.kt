@@ -2,6 +2,7 @@ package io.github.henriksten65.alarmclock
 
 import android.app.AlarmManager
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -11,13 +12,39 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 
+/**
+ * The kinds of notifications. Each is posted with its tag and the alarm/timer id as the number, so
+ * kinds can't collide however large the ids grow (they did with number ranges: 3000 + timer 1001 was
+ * the 4000 + 1 of "Missed timer 1"). Only the ringing notification has a plain number
+ * (startForeground takes no tag).
+ */
+internal object NotificationTag {
+    const val MISSED_ALARM = "missed_alarm"
+    const val MISSED_TIMER = "missed_timer"
+    const val UPCOMING = "upcoming"
+    const val TIMER = "timer"
+    const val STOPWATCH = "stopwatch"
+}
+
 /** Posts [notification]; does nothing when notifications are off (the app already shows a banner about that). */
-internal fun notifyIfAllowed(context: Context, id: Int, notification: Notification) {
+internal fun notifyIfAllowed(context: Context, tag: String, id: Int, notification: Notification) {
     try {
-        NotificationManagerCompat.from(context).notify(id, notification)
+        NotificationManagerCompat.from(context).notify(tag, id, notification)
     } catch (e: SecurityException) {
         // Notifications are off.
     }
+}
+
+internal fun cancelNotification(context: Context, tag: String, id: Int) =
+    NotificationManagerCompat.from(context).cancel(tag, id)
+
+/**
+ * Versions up to 3.13 posted notifications without a tag (numbers 1000–5999); after an update they
+ * would stay next to the new tagged ones. Removes them; the ringing notification (no tag) stays.
+ */
+internal fun cancelUntaggedNotifications(context: Context, ringingId: Int) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    manager.activeNotifications.filter { it.tag == null && it.id != ringingId }.forEach { manager.cancel(it.id) }
 }
 
 /**

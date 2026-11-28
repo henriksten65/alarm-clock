@@ -281,7 +281,7 @@ class AlarmService : Service() {
                         timer == null -> context.getString(R.string.missed_timer_unnamed)
                         else -> context.getString(R.string.missed_timer, timer.label.ifBlank { formatDuration(timer.durationMillis) })
                     }
-                    postMissed(context, MISSED_TIMER_NOTIFICATION_ID_BASE + timerId, R.drawable.ic_timer, title, text)
+                    postMissed(context, NotificationTag.MISSED_TIMER, timerId, R.drawable.ic_timer, title, text)
                 }
             }
         }
@@ -289,10 +289,10 @@ class AlarmService : Service() {
         /** "Missed alarm: 06:15 · Work" with [text] saying why. */
         fun notifyMissed(context: Context, alarm: Alarm, text: String) {
             val what = joinNonBlank(formatTime(context, alarm.hour, alarm.minute), alarm.label)
-            postMissed(context, MISSED_NOTIFICATION_ID_BASE + alarm.id, R.drawable.ic_alarm, context.getString(R.string.missed_alarm, what), text)
+            postMissed(context, NotificationTag.MISSED_ALARM, alarm.id, R.drawable.ic_alarm, context.getString(R.string.missed_alarm, what), text)
         }
 
-        private fun postMissed(context: Context, id: Int, icon: Int, title: String, text: String) {
+        private fun postMissed(context: Context, tag: String, id: Int, icon: Int, title: String, text: String) {
             createNotificationChannel(context)
             val notification = NotificationCompat.Builder(context, MISSED_CHANNEL_ID)
                 .setSmallIcon(icon)
@@ -304,7 +304,7 @@ class AlarmService : Service() {
                 .setContentIntent(openAppIntent(context))
                 .setAutoCancel(true)
                 .build()
-            notifyIfAllowed(context, id, notification)
+            notifyIfAllowed(context, tag, id, notification)
         }
 
         /** Creates the notification channels (safe to call repeatedly). */
@@ -324,10 +324,8 @@ class AlarmService : Service() {
         }
 
         private const val MISSED_CHANNEL_ID = "missed_alarms"
-        private const val MISSED_NOTIFICATION_ID_BASE = 1000
-        private const val MISSED_TIMER_NOTIFICATION_ID_BASE = 4000
-
-        private const val NOTIFICATION_ID = 1
+        /** The ringing notification's number (the foreground service's; untagged). */
+        const val NOTIFICATION_ID = 1
 
         const val PREPARE_TIMEOUT_MILLIS = 5_000L
         /** With [AppSettings.gradualVolume]: from this share of the alarm volume to all of it in [RAMP_MILLIS]. */

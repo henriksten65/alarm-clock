@@ -47,6 +47,7 @@ class BootReceiver : BroadcastReceiver() {
  * With [catchUpMissed], one that was due meanwhile rings late or gets a "Missed alarm" notification.
  */
 fun restoreSchedules(context: Context, catchUpMissed: Boolean) {
+    cancelUntaggedNotifications(context, ringingId = AlarmService.NOTIFICATION_ID)
     AlarmScheduler.rescheduleAll(context, catchUpMissed)
     Timer.restore(context)
     Stopwatch.restore(context)

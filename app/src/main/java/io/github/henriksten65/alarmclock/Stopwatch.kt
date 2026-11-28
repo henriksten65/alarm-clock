@@ -184,11 +184,11 @@ object Stopwatch {
                 .addAction(0, context.getString(R.string.resume), action(context, StopwatchReceiver.ACTION_RESUME))
                 .addAction(0, context.getString(R.string.reset), action(context, StopwatchReceiver.ACTION_RESET))
         }
-        notifyIfAllowed(context, NOTIFICATION_ID, builder.build())
+        notifyIfAllowed(context, NotificationTag.STOPWATCH, 0, builder.build())
     }
 
     private fun hideNotification(context: Context) {
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        cancelNotification(context, NotificationTag.STOPWATCH, 0)
     }
 
     fun createNotificationChannel(context: Context) =
@@ -204,7 +204,6 @@ object Stopwatch {
     private fun prefs(context: Context) = deviceProtectedPrefs(context, "stopwatch")
 
     const val CHANNEL_ID = "stopwatch"
-    private const val NOTIFICATION_ID = 5000
     private const val KEY_STATE = "state"
 }
 

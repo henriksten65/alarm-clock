@@ -50,7 +50,7 @@ object UpcomingAlarm {
     }
 
     fun hide(context: Context, alarmId: Int) {
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_BASE + alarmId)
+        cancelNotification(context, NotificationTag.UPCOMING, alarmId)
     }
 
     private fun show(context: Context, alarm: Alarm, ringAt: Long) {
@@ -81,7 +81,7 @@ object UpcomingAlarm {
             .setTimeoutAfter(ringAt - now)
             .addAction(0, context.getString(R.string.dismiss), dismiss)
             .build()
-        notifyIfAllowed(context, NOTIFICATION_ID_BASE + alarm.id, notification)
+        notifyIfAllowed(context, NotificationTag.UPCOMING, alarm.id, notification)
     }
 
     fun createNotificationChannel(context: Context) =
@@ -98,5 +98,4 @@ object UpcomingAlarm {
         )
 
     const val CHANNEL_ID = "upcoming"
-    private const val NOTIFICATION_ID_BASE = 2000
 }
