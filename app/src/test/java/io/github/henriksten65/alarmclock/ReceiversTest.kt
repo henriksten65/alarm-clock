@@ -145,6 +145,22 @@ class ReceiversTest {
     }
 
     @Test
+    fun appStartRegistersAlarmsAndTimersAgainThatAlarmManagerLost() {
+        // As after a force stop: the app's data says "on", AlarmManager has nothing.
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        Timer.add(context, 5 * minute)
+        TestSupport.shadowAlarmManager.scheduledAlarms.toList().forEach { a ->
+            context.getSystemService(AlarmManager::class.java).cancel(a.pendingIntent!!)
+        }
+        assertTrue(TestSupport.shadowAlarmManager.scheduledAlarms.isEmpty())
+
+        restoreSchedules(context, catchUpMissed = true)
+        assertEquals(listOf(repo.get(1)!!.nextRingMillis()), TestSupport.scheduledTimes())
+        assertEquals(1, TestSupport.timerAlarms.size)
+        assertTrue("no missed notification for alarms still to come", missedNotifications().isEmpty())
+    }
+
+    @Test
     fun bootAndUpdateCatchUpOnMissedAlarms() {
         listOf(Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)
             .forEachIndexed { i, action ->

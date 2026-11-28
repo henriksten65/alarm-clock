@@ -234,7 +234,10 @@ object Timer {
                 TimerStatus.PAUSED -> showNotification(context, state)
                 TimerStatus.RUNNING -> if (state.bootCount == bootCount(context)) {
                     // Same boot: elapsed time is still right; only the wall-clock end may have moved.
-                    run(context, state, state.remaining())
+                    // One that ended long ago without ringing (its alarm was lost, e.g. a force stop) is reset.
+                    val overdue = SystemClock.elapsedRealtime() - state.endElapsed
+                    val ringLateWindow = AppSettings.getInstance(context).autoStopMinutes.value * 60_000L
+                    if (overdue >= ringLateWindow) reset(context, state.id) else run(context, state, state.remaining())
                 } else {
                     val left = state.endWall - System.currentTimeMillis()
                     val ringLateWindow = AppSettings.getInstance(context).autoStopMinutes.value * 60_000L

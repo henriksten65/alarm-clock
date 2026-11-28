@@ -63,8 +63,12 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Only on a fresh start: during a rotation an "Undo" for a deleted alarm may still be showing.
-        if (savedInstanceState == null) AlarmSound.releaseUnused(this)
+        if (savedInstanceState == null) {
+            // Only on a fresh start: during a rotation an "Undo" for a deleted alarm may still be showing.
+            AlarmSound.releaseUnused(this)
+            // AlarmManager may have lost our alarms (force stop, restored backup); see restoreSchedules.
+            restoreSchedules(this, catchUpMissed = true)
+        }
 
         // The tab from before a rotation, or the one asked for (the timer and stopwatch notifications open their
         // tabs), or else the one the app was last on.

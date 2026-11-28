@@ -1,5 +1,6 @@
 package io.github.henriksten65.alarmclock
 
+import org.robolectric.shadows.ShadowSystemClock
 import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
@@ -399,6 +400,24 @@ class TimerTest {
         setBootCount(2)
         Timer.restore(context)
         assertEquals(Timer.ringId(1), app.nextStartedService?.getIntExtra(EXTRA_ALARM_ID, 0))
+    }
+
+    @Test
+    fun aTimerWhoseAlarmWasLostRingsWhenTheAppStartsIfOnlyALittleLate() {
+        Timer.add(context, minute)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(2 * minute))
+        Timer.restore(context)
+        // Due now: AlarmManager delivers it right away.
+        assertTrue(TestSupport.timerAlarm(1)!!.triggerAtMs <= SystemClock.elapsedRealtime())
+    }
+
+    @Test
+    fun aTimerWhoseAlarmWasLostLongAgoIsResetWhenTheAppStarts() {
+        Timer.add(context, minute)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(60 * minute))
+        Timer.restore(context)
+        assertEquals(TimerStatus.IDLE, state().status)
+        assertNull(TestSupport.timerAlarm(1))
     }
 
     @Test

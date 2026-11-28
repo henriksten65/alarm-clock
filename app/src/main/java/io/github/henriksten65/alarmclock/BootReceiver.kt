@@ -16,10 +16,10 @@ class BootReceiver : BroadcastReceiver() {
         // After a time or time zone change our alarms are still registered (AlarmManager itself
         // fires those that are now in the past); otherwise they were lost, maybe while one was due.
         val catchUpMissed = intent.action != Intent.ACTION_TIME_CHANGED && intent.action != Intent.ACTION_TIMEZONE_CHANGED
-        AlarmScheduler.rescheduleAll(context, catchUpMissed)
-        if (intent.action != AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {
-            Timer.restore(context)
-            Stopwatch.restore(context)
+        if (intent.action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {
+            AlarmScheduler.rescheduleAll(context, catchUpMissed)
+        } else {
+            restoreSchedules(context, catchUpMissed)
         }
     }
 
@@ -37,4 +37,17 @@ class BootReceiver : BroadcastReceiver() {
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
         )
     }
+}
+
+/**
+ * Registers all alarms and timers with AlarmManager again and refreshes their notifications.
+ * Safe to repeat. Besides the [BootReceiver] events, the app calls it when it starts: a force stop
+ * (by the user or a battery manager) or restoring a backup on a new phone leaves alarms switched
+ * on that AlarmManager doesn't know about, and nothing else would notice until the next reboot.
+ * With [catchUpMissed], one that was due meanwhile rings late or gets a "Missed alarm" notification.
+ */
+fun restoreSchedules(context: Context, catchUpMissed: Boolean) {
+    AlarmScheduler.rescheduleAll(context, catchUpMissed)
+    Timer.restore(context)
+    Stopwatch.restore(context)
 }
