@@ -12,6 +12,11 @@ import android.content.Intent
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_LOCALE_CHANGED) {
+            // Channel names are shown in the phone's settings: rename them in the new language.
+            AlarmService.createNotificationChannel(context)
+            return
+        }
         if (intent.action !in HANDLED_ACTIONS) return
         // After a time or time zone change our alarms are still registered (AlarmManager itself
         // fires those that are now in the past); otherwise they were lost, maybe while one was due.

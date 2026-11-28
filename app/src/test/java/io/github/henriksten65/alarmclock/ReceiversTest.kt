@@ -70,6 +70,15 @@ class ReceiversTest {
     }
 
     @Test
+    fun aNewPhoneLanguageRenamesTheNotificationChannels() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel(AlarmService.CHANNEL_ID, "Old name", NotificationManager.IMPORTANCE_HIGH))
+        BootReceiver().onReceive(context, Intent(Intent.ACTION_LOCALE_CHANGED))
+        assertEquals(context.getString(R.string.channel_name), manager.getNotificationChannel(AlarmService.CHANNEL_ID).name)
+        assertEquals(context.getString(R.string.timer), manager.getNotificationChannel(Timer.CHANNEL_ID).name)
+    }
+
+    @Test
     fun anAlarmThatMayNotStartRingingSaysSoInsteadOfCrashing() {
         AlarmService.startService = { _, _ -> throw IllegalStateException("startForegroundService() not allowed") }
         repo.upsert(Alarm(id = 1, hour = 6, minute = 15, label = "Work"))
