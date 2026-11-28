@@ -28,6 +28,7 @@
     <string name="missed_timer_unnamed">Minuteur manqué</string>
     <string name="missed_replaced_by_alarm">A cessé de sonner quand une autre alarme a sonné</string>
     <string name="missed_replaced_by_timer">A cessé de sonner quand un minuteur a sonné</string>
+    <string name="missed_no_exact_alarms">N\'a pas pu sonner : les alarmes et rappels ne sont pas autorisés pour cette appli</string>
     <plurals name="missed_alarm_text">
         <item quantity="one">A sonné pendant %1$d minute sans être arrêtée</item>
         <item quantity="many">A sonné pendant %1$d minutes sans être arrêtée</item>

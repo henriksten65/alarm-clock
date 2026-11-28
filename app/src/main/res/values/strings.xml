@@ -27,6 +27,7 @@
     <string name="missed_timer_unnamed">Missed timer</string>
     <string name="missed_replaced_by_alarm">Stopped ringing when another alarm went off</string>
     <string name="missed_replaced_by_timer">Stopped ringing when a timer went off</string>
+    <string name="missed_no_exact_alarms">Couldn\'t ring: alarms &amp; reminders aren\'t allowed for this app</string>
     <plurals name="missed_alarm_text">
         <item quantity="one">Rang for %1$d minute without being dismissed</item>
         <item quantity="other">Rang for %1$d minutes without being dismissed</item>

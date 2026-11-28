@@ -449,4 +449,18 @@ class TimerTest {
         assertEquals("500", millisToTimerDigits(5 * minute))
         assertEquals("10203", millisToTimerDigits((1 * 3600 + 2 * 60 + 3) * 1000L))
     }
+
+    @Test
+    fun aTimerThatMayNotStartRingingSaysSoInsteadOfCrashing() {
+        // Android 12/12L with exact alarms not allowed: the system refuses the foreground service.
+        Timer.startRingService = { _, _ -> throw IllegalStateException("startForegroundService() not allowed") }
+        val eggs = Timer.add(context, 5 * 60_000L, "Eggs")
+        Timer.start(context, eggs)
+        TestSupport.timerDone(eggs)
+
+        assertEquals(TimerStatus.IDLE, Timer.get(context, eggs)!!.status)
+        val missed = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+            .map { shadowOf(it) }.single { it.contentTitle == "Missed timer: Eggs" }
+        assertEquals("Couldn't ring: alarms & reminders aren't allowed for this app", missed.contentText)
+    }
 }

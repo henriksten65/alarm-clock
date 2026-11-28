@@ -217,11 +217,23 @@ object Timer {
             return
         }
         save(context, state.copy(status = TimerStatus.IDLE, totalMillis = 0L))
-        ContextCompat.startForegroundService(
-            context,
-            Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, ringId(id)),
-        )
+        try {
+            startRingService(context, Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, ringId(id)))
+        } catch (e: IllegalStateException) {
+            // Android 12+ lets a foreground service start from the background only after an exact
+            // alarm. With exact alarms not allowed (Android 12/12L) the timer's alarm was inexact,
+            // so it can't ring: say so instead of crashing.
+            Log.w(TAG, "Timer $id can't ring", e)
+            AlarmService.notifyMissedRing(context, ringId(id), context.getString(R.string.missed_no_exact_alarms))
+        }
     }
+
+    /** Starts [AlarmService]; tests replace it to see what happens when Android refuses. */
+    @VisibleForTesting
+    internal var startRingService: (Context, Intent) -> Unit = ::startForegroundService
+
+    private fun startForegroundService(context: Context, intent: Intent) =
+        ContextCompat.startForegroundService(context, intent)
 
     /**
      * After a reboot (AlarmManager forgot the alarms, elapsed time restarted) or a clock change
@@ -299,6 +311,7 @@ object Timer {
     @Synchronized
     internal fun resetForTests() {
         loaded = false
+        startRingService = ::startForegroundService
     }
 
     @Synchronized

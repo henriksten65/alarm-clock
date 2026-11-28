@@ -28,6 +28,7 @@
     <string name="missed_timer_unnamed">Missad timer</string>
     <string name="missed_replaced_by_alarm">Slutade ringa när ett annat alarm ringde</string>
     <string name="missed_replaced_by_timer">Slutade ringa när en timer ringde</string>
+    <string name="missed_no_exact_alarms">Kunde inte ringa: alarm och påminnelser är inte tillåtna för appen</string>
     <plurals name="missed_alarm_text">
         <item quantity="one">Ringde i %1$d minut utan att stängas av</item>
         <item quantity="other">Ringde i %1$d minuter utan att stängas av</item>

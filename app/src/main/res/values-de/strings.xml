@@ -28,6 +28,7 @@
     <string name="missed_timer_unnamed">Verpasster Timer</string>
     <string name="missed_replaced_by_alarm">Hat aufgehört zu klingeln, als ein anderer Wecker klingelte</string>
     <string name="missed_replaced_by_timer">Hat aufgehört zu klingeln, als ein Timer klingelte</string>
+    <string name="missed_no_exact_alarms">Konnte nicht klingeln: Wecker und Erinnerungen sind für diese App nicht erlaubt</string>
     <plurals name="missed_alarm_text">
         <item quantity="one">Hat %1$d Minute geklingelt, ohne beendet zu werden</item>
         <item quantity="other">Hat %1$d Minuten geklingelt, ohne beendet zu werden</item>
