@@ -94,6 +94,15 @@ class AppSettings private constructor(context: Context) {
         prefs.edit { putBoolean(KEY_VIBRATE, enabled) }
     }
 
+    /** Whether the alarm starts quietly and gets louder over [AlarmService.RAMP_MILLIS] (off by default). */
+    private val _gradualVolume = MutableStateFlow(prefs.getBoolean(KEY_GRADUAL_VOLUME, false))
+    val gradualVolume: StateFlow<Boolean> = _gradualVolume.asStateFlow()
+
+    fun setGradualVolume(enabled: Boolean) {
+        _gradualVolume.value = enabled
+        prefs.edit { putBoolean(KEY_GRADUAL_VOLUME, enabled) }
+    }
+
     /** Whether repeating alarms' cards show a "Skip next" button (on by default). */
     private val _showSkipNext = MutableStateFlow(prefs.getBoolean(KEY_SHOW_SKIP_NEXT, true))
     val showSkipNext: StateFlow<Boolean> = _showSkipNext.asStateFlow()
@@ -147,6 +156,7 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_SNOOZE_MINUTES = "snooze_minutes"
         private const val KEY_AUTO_STOP_MINUTES = "auto_stop_minutes"
         private const val KEY_VIBRATE = "vibrate"
+        private const val KEY_GRADUAL_VOLUME = "gradual_volume"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_KEYPAD_LAYOUT = "keypad_layout"
         private const val KEY_SHOW_SKIP_NEXT = "show_skip_next"

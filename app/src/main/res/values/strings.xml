@@ -81,6 +81,8 @@
     <string name="snooze_length">Snooze length</string>
     <string name="auto_stop">Stop ringing after</string>
     <string name="vibrate">Vibrate</string>
+    <string name="gradual_volume">Gradually louder</string>
+    <string name="gradual_volume_hint">Starts quietly and reaches the alarm volume after 30 seconds.</string>
     <string name="alarm_list">Alarm list</string>
     <string name="show_skip_next">Show “Skip next”</string>
     <string name="show_skip_next_hint">A button on repeating alarms that skips just their next ring.</string>

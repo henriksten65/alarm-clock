@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -14,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -44,6 +47,25 @@ class AlarmService : Service() {
     }
 
     private val alarmAudioAttributes: AudioAttributes = AlarmSound.audioAttributes
+
+    /** The sounds to try, best first, and the next one to try if the current one fails. */
+    private var sources: List<Uri> = emptyList()
+    private var nextSource = 0
+    /** A sound that takes this long to load (e.g. a file from a cloud provider) is given up for the next one. */
+    private val prepareTimeout = Runnable { playNext() }
+
+    private var focusRequest: AudioFocusRequest? = null
+
+    /** When the sound started, for [AppSettings.gradualVolume]. */
+    private var rampStartElapsed = 0L
+    private val rampStep = object : Runnable {
+        override fun run() {
+            val fraction = ((SystemClock.elapsedRealtime() - rampStartElapsed).toFloat() / RAMP_MILLIS).coerceIn(0f, 1f)
+            val volume = RAMP_START_VOLUME + (1f - RAMP_START_VOLUME) * fraction
+            player?.setVolume(volume, volume)
+            if (fraction < 1f) handler.postDelayed(this, RAMP_STEP_MILLIS)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -82,6 +104,8 @@ class AlarmService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(autoStop)
+        handler.removeCallbacks(prepareTimeout)
+        handler.removeCallbacks(rampStep)
         if (timedOut) {
             _ringingAlarmId.value?.let {
                 notifyMissedRing(this, it, resources.getQuantityString(R.plurals.missed_alarm_text, autoStopMinutes, autoStopMinutes))
@@ -92,6 +116,8 @@ class AlarmService : Service() {
             release()
         }
         player = null
+        focusRequest?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+        focusRequest = null
         vibrator?.cancel()
         vibrator = null
         _ringingAlarmId.value = null
@@ -101,10 +127,11 @@ class AlarmService : Service() {
     }
 
     private fun startRinging(alarm: Alarm?) {
+        requestAudioFocus()
         if (player == null) {
             // The alarm's own sound or the one from the settings first; fall back to the system
             // defaults if it can't be played (e.g. the audio file was deleted).
-            player = listOfNotNull(
+            sources = listOfNotNull(
                 (alarm?.soundUri ?: AppSettings.getInstance(this).alarmSoundUri.value)?.let(Uri::parse),
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
@@ -112,7 +139,9 @@ class AlarmService : Service() {
                 // Built into the app, so it plays even right after a reboot before the phone is
                 // unlocked, when the user's audio files and the system default can't be read.
                 "android.resource://$packageName/${R.raw.fallback_alarm}".toUri(),
-            ).firstNotNullOfOrNull { createPlayer(it) }
+            )
+            nextSource = 0
+            playNext()
         }
         if (vibrator == null && AppSettings.getInstance(this).vibrate.value) {
             vibrator = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -126,20 +155,60 @@ class AlarmService : Service() {
         }
     }
 
-    private fun createPlayer(uri: Uri): MediaPlayer? {
-        val mediaPlayer = MediaPlayer()
-        return try {
-            mediaPlayer.apply {
-                setAudioAttributes(alarmAudioAttributes)
-                setDataSource(this@AlarmService, uri)
-                isLooping = true
-                prepare()
-                start()
+    /** Other audio (music, a podcast) pauses or ducks while the alarm rings. Losing focus doesn't stop the alarm. */
+    private fun requestAudioFocus() {
+        if (focusRequest != null) return
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(alarmAudioAttributes)
+            .build()
+        getSystemService(AudioManager::class.java).requestAudioFocus(request)
+        focusRequest = request
+    }
+
+    /**
+     * Loads the next sound from [sources] in the background (not on the main thread, which a slow
+     * file would block) and plays it when ready. If it can't be read, fails while playing, or takes
+     * longer than [PREPARE_TIMEOUT_MILLIS], the next one is tried.
+     */
+    private fun playNext() {
+        handler.removeCallbacks(prepareTimeout)
+        player?.release()
+        player = null
+        while (nextSource < sources.size) {
+            val mediaPlayer = MediaPlayer()
+            try {
+                mediaPlayer.apply {
+                    setAudioAttributes(alarmAudioAttributes)
+                    setDataSource(this@AlarmService, sources[nextSource++])
+                    isLooping = true
+                    setOnPreparedListener { onPrepared(it) }
+                    setOnErrorListener { _, _, _ ->
+                        playNext()
+                        true
+                    }
+                    prepareAsync()
+                }
+                player = mediaPlayer
+                handler.postDelayed(prepareTimeout, PREPARE_TIMEOUT_MILLIS)
+                return
+            } catch (e: Exception) {
+                mediaPlayer.release()
             }
-        } catch (e: Exception) {
-            mediaPlayer.release()
-            null
         }
+    }
+
+    private fun onPrepared(mediaPlayer: MediaPlayer) {
+        if (mediaPlayer !== player) return
+        handler.removeCallbacks(prepareTimeout)
+        if (AppSettings.getInstance(this).gradualVolume.value) {
+            mediaPlayer.setVolume(RAMP_START_VOLUME, RAMP_START_VOLUME)
+            rampStartElapsed = SystemClock.elapsedRealtime()
+            handler.removeCallbacks(rampStep)
+            handler.postDelayed(rampStep, RAMP_STEP_MILLIS)
+        } else {
+            mediaPlayer.setVolume(1f, 1f)
+        }
+        mediaPlayer.start()
     }
 
     private fun buildNotification(alarmId: Int, alarm: Alarm?): Notification {
@@ -259,5 +328,11 @@ class AlarmService : Service() {
         private const val MISSED_TIMER_NOTIFICATION_ID_BASE = 4000
 
         private const val NOTIFICATION_ID = 1
+
+        const val PREPARE_TIMEOUT_MILLIS = 5_000L
+        /** With [AppSettings.gradualVolume]: from this share of the alarm volume to all of it in [RAMP_MILLIS]. */
+        const val RAMP_START_VOLUME = 0.1f
+        const val RAMP_MILLIS = 30_000L
+        private const val RAMP_STEP_MILLIS = 1_000L
     }
 }

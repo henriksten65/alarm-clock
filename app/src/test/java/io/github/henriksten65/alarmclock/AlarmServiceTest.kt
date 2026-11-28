@@ -4,12 +4,14 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
-import android.os.Looper
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.os.Looper
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,10 +60,14 @@ class AlarmServiceTest {
     private fun playable(uri: Uri) =
         ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(context, uri), ShadowMediaPlayer.MediaInfo(1_000, 0))
 
+    /** Starts ringing [alarmId] and lets the sound load (it's prepared in the background). */
     private fun start(alarmId: Int): ServiceController<AlarmService> =
         Robolectric.buildService(AlarmService::class.java, Intent().putExtra(EXTRA_ALARM_ID, alarmId))
             .create()
             .startCommand(0, 1)
+            .also { shadowOf(Looper.getMainLooper()).idle() }
+
+    private fun audioManager() = context.getSystemService(AudioManager::class.java)
 
     private fun player(service: AlarmService): MediaPlayer? =
         AlarmService::class.java.getDeclaredField("player").apply { isAccessible = true }.get(service) as MediaPlayer?
@@ -154,6 +160,58 @@ class AlarmServiceTest {
         TestSupport.settings.setAlarmSoundUri("content://media/external/audio/media/deleted")
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
         assertEquals(DataSource.toDataSource(context, fallbackUri), shadowOf(player(start(1).get())!!).dataSource)
+    }
+
+    @Test
+    fun aSoundThatLoadsTooSlowlyIsReplacedByTheNextOne() {
+        // E.g. a file from a cloud provider: never prepared (delay -1).
+        val slow = Uri.parse("content://media/external/audio/media/slow")
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(context, slow), ShadowMediaPlayer.MediaInfo(1_000, -1))
+        playable(fallbackUri)
+        TestSupport.settings.setAlarmSoundUri(slow.toString())
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        val service = start(1).get()
+        assertEquals(DataSource.toDataSource(context, slow), shadowOf(player(service)!!).dataSource)
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmService.PREPARE_TIMEOUT_MILLIS))
+        val player = player(service)!!
+        assertEquals(DataSource.toDataSource(context, fallbackUri), shadowOf(player).dataSource)
+        assertTrue(player.isPlaying)
+    }
+
+    @Test
+    fun takesAudioFocusWhileRinging() {
+        playable(fallbackUri)
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        val controller = start(1)
+        val request = shadowOf(audioManager()).lastAudioFocusRequest.audioFocusRequest
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, request.focusGain)
+        assertEquals(AudioAttributes.USAGE_ALARM, request.audioAttributes.usage)
+
+        controller.destroy()
+        assertEquals(request, shadowOf(audioManager()).lastAbandonedAudioFocusRequest)
+    }
+
+    @Test
+    fun fullVolumeUnlessGraduallyLouder() {
+        playable(fallbackUri)
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        assertEquals(1f, shadowOf(player(start(1).get())!!).leftVolume, 0f)
+    }
+
+    @Test
+    fun graduallyLouderStartsQuietAndReachesFullVolume() {
+        // An hour long, so the fake player doesn't loop (and keep the looper busy) while time passes.
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(context, fallbackUri), ShadowMediaPlayer.MediaInfo(3_600_000, 0))
+        TestSupport.settings.setGradualVolume(true)
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        val player = player(start(1).get())!!
+        assertEquals(AlarmService.RAMP_START_VOLUME, shadowOf(player).leftVolume, 0.01f)
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmService.RAMP_MILLIS / 2))
+        assertEquals(0.55f, shadowOf(player).leftVolume, 0.05f)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmService.RAMP_MILLIS))
+        assertEquals(1f, shadowOf(player).leftVolume, 0f)
     }
 
     @Test

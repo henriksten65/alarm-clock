@@ -385,6 +385,7 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
     val snoozeMinutes by settings.snoozeMinutes.collectAsStateWithLifecycle()
     val autoStopMinutes by settings.autoStopMinutes.collectAsStateWithLifecycle()
     val vibrate by settings.vibrate.collectAsStateWithLifecycle()
+    val gradualVolume by settings.gradualVolume.collectAsStateWithLifecycle()
     val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val keypadLayout by settings.keypadLayout.collectAsStateWithLifecycle()
     val showSkipNext by settings.showSkipNext.collectAsStateWithLifecycle()
@@ -445,6 +446,8 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
                 MinutesSetting(R.string.snooze_length, snoozeMinutes, AppSettings.SNOOZE_MINUTE_OPTIONS, settings::setSnoozeMinutes)
                 MinutesSetting(R.string.auto_stop, autoStopMinutes, AppSettings.AUTO_STOP_MINUTE_OPTIONS, settings::setAutoStopMinutes)
                 SwitchRow(R.string.vibrate, checked = vibrate, onCheckedChange = settings::setVibrate)
+                SwitchRow(R.string.gradual_volume, checked = gradualVolume, onCheckedChange = settings::setGradualVolume)
+                SettingsHint(R.string.gradual_volume_hint)
 
                 HorizontalDivider(Modifier.padding(vertical = 16.dp))
 

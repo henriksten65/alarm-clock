@@ -82,6 +82,8 @@
     <string name="snooze_length">Schlummerdauer</string>
     <string name="auto_stop">Klingeln beenden nach</string>
     <string name="vibrate">Vibrieren</string>
+    <string name="gradual_volume">Allmählich lauter</string>
+    <string name="gradual_volume_hint">Beginnt leise und erreicht nach 30 Sekunden die Weckerlautstärke.</string>
     <string name="alarm_list">Weckerliste</string>
     <string name="show_skip_next">„Nächsten auslassen“ anzeigen</string>
     <string name="show_skip_next_hint">Eine Schaltfläche bei wiederholten Weckern, die nur das nächste Klingeln auslässt.</string>
