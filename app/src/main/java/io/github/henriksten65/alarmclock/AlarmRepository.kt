@@ -6,7 +6,6 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONArray
 
 /**
  * Stores alarms in SharedPreferences as JSON and exposes them as a [StateFlow]
@@ -38,14 +37,13 @@ class AlarmRepository private constructor(context: Context) {
     fun delete(id: Int) = save(_alarms.value.filterNot { it.id == id })
 
     private fun load(): List<Alarm> {
-        val raw = prefs.getString(KEY_ALARMS, null) ?: return emptyList()
-        return parseJsonList(raw, Alarm::fromJson) { keepUnreadable(prefs, KEY_ALARMS, raw) }.sortedWith(ORDER)
+        return prefs.readJsonList(KEY_ALARMS, Alarm::fromJson).orEmpty().sortedWith(ORDER)
     }
 
     private fun save(list: List<Alarm>) {
         val sorted = list.sortedWith(ORDER)
         _alarms.value = sorted
-        prefs.edit { putString(KEY_ALARMS, JSONArray(sorted.map { it.toJson() }).toString()) }
+        prefs.writeJsonList(KEY_ALARMS, sorted, Alarm::toJson)
     }
 
     companion object {

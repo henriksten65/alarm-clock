@@ -59,6 +59,13 @@ internal fun <T> parseJsonList(raw: String, read: (JSONObject) -> T, onUnreadabl
     return items
 }
 
+/** The list saved at [key] with [writeJsonList], or null if nothing is saved. Unreadable items are left out and kept ([keepUnreadable]). */
+internal fun <T> SharedPreferences.readJsonList(key: String, read: (JSONObject) -> T): List<T>? =
+    getString(key, null)?.let { raw -> parseJsonList(raw, read) { keepUnreadable(this, key, raw) } }
+
+internal fun <T> SharedPreferences.writeJsonList(key: String, items: List<T>, write: (T) -> JSONObject) =
+    edit { putString(key, JSONArray(items.map(write)).toString()) }
+
 /**
  * Saves what [key] held as "[key]_unreadable" (with the time) before the next save overwrites it,
  * so the data can still be recovered by hand (`run-as`, or a backup) instead of being lost silently.

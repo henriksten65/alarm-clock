@@ -2,11 +2,9 @@ package io.github.henriksten65.alarmclock
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
-import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONArray
 import org.json.JSONObject
 
 /** A saved timer ("Eggs", 7:00) that starts with one tap on the Timer tab. */
@@ -62,16 +60,13 @@ object TimerPresets {
 
     private fun store(context: Context, list: List<TimerPreset>) {
         _presets.value = list
-        prefs(context).edit { putString(KEY_PRESETS, JSONArray(list.map { it.toJson() }).toString()) }
+        prefs(context).writeJsonList(KEY_PRESETS, list, TimerPreset::toJson)
     }
 
     @Synchronized
     private fun load(context: Context) {
         if (loaded) return
-        val p = prefs(context)
-        _presets.value = p.getString(KEY_PRESETS, null)?.let { raw ->
-            parseJsonList(raw, TimerPreset::fromJson) { keepUnreadable(p, KEY_PRESETS, raw) }
-        } ?: emptyList()
+        _presets.value = prefs(context).readJsonList(KEY_PRESETS, TimerPreset::fromJson).orEmpty()
         loaded = true
     }
 

@@ -289,7 +289,7 @@ object Timer {
     @Synchronized
     private fun store(context: Context, list: List<TimerState>) {
         _timers.value = list
-        prefs(context).edit { putString(KEY_TIMERS, JSONArray(list.map { it.toJson() }).toString()) }
+        prefs(context).writeJsonList(KEY_TIMERS, list, TimerState::toJson)
     }
 
     /** Tests: read the state from storage again on next use (as after a process restart). */
@@ -304,9 +304,7 @@ object Timer {
         if (loaded) return
         val p = prefs(context)
         _lastDuration.value = p.getLong(KEY_LAST_DURATION, TimerState().durationMillis)
-        _timers.value = p.getString(KEY_TIMERS, null)?.let { raw ->
-            parseJsonList(raw, TimerState::fromJson) { keepUnreadable(p, KEY_TIMERS, raw) }
-        } ?: migrateSingleTimer(context)
+        _timers.value = p.readJsonList(KEY_TIMERS, TimerState::fromJson) ?: migrateSingleTimer(context)
         loaded = true
     }
 
