@@ -144,6 +144,13 @@ class AlarmListScreenTest {
         settle()
         assertTrue(repo.alarms.value.isEmpty())
         compose.onNodeWithText("New alarm").assertDoesNotExist()
+
+        // Cancelling didn't use up an id: the next saved alarm gets 1.
+        compose.onNodeWithContentDescription("Add alarm").performClick()
+        settle()
+        compose.onNodeWithText("Save").performClick()
+        settle()
+        assertEquals(1, repo.alarms.value.single().id)
     }
 
     @Test

@@ -85,6 +85,9 @@ import org.json.JSONObject
 
 private const val UNDO_TIMEOUT_MILLIS = 15_000L
 
+/** The id of an alarm being added that isn't saved yet (saved alarms have ids from 1). */
+private const val NEW_ALARM_ID = 0
+
 /** Keeps the alarm being edited across rotation and other configuration changes. */
 internal val AlarmSaver = Saver<Alarm?, String>(
     save = { it?.toJson()?.toString() ?: "" },
@@ -171,8 +174,9 @@ fun AlarmListScreen(
 
     fun addAlarm() {
         val now = Calendar.getInstance()
+        // Id 0 until it's saved, so cancelling doesn't use up an id.
         editing = Alarm(
-            id = repository.nextId(),
+            id = NEW_ALARM_ID,
             hour = now.get(Calendar.HOUR_OF_DAY),
             minute = now.get(Calendar.MINUTE),
         )
@@ -299,14 +303,14 @@ fun AlarmListScreen(
     editing?.let { alarm ->
         EditAlarmDialog(
             initial = alarm,
-            isNew = repository.get(alarm.id) == null,
+            isNew = alarm.id == NEW_ALARM_ID || repository.get(alarm.id) == null,
             timeEntryMode = timeEntryMode,
             keyboard24Hour = keyboard24Hour,
             keypadLayout = keypadLayout,
             defaultSoundUri = defaultSoundUri,
             onDismiss = { editing = null },
             onSave = {
-                enableAndSchedule(it)
+                enableAndSchedule(if (it.id == NEW_ALARM_ID) it.copy(id = repository.nextId()) else it)
                 editing = null
             },
         )
