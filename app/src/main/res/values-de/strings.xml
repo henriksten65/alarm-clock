@@ -19,6 +19,7 @@
     <string name="no_alarms">Noch keine Wecker.\nTippe auf +, um einen hinzuzufügen.</string>
     <string name="snooze">Schlummern</string>
     <string name="snooze_minutes">%1$d Min. schlummern</string>
+    <string name="snooze_rings_again_at">Klingelt wieder um %1$s</string>
     <string name="dismiss">Beenden</string>
     <string name="back_while_ringing">Tippe auf „Beenden“ oder „Schlummern“, um den Wecker zu stoppen</string>
     <string name="channel_name">Klingelnde Wecker</string>

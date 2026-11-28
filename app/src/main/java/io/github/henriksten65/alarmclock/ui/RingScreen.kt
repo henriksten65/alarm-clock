@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -101,8 +102,19 @@ fun RingScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text(snoozeText ?: stringResource(R.string.snooze_minutes, snoozeMinutes))
+            OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                if (snoozeText != null) {
+                    Text(snoozeText)
+                } else {
+                    // "Snooze 10 min" and, below it, when that would ring again.
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.snooze_minutes, snoozeMinutes))
+                        Text(
+                            stringResource(R.string.snooze_rings_again_at, formatTime(context, now + snoozeMinutes * 60_000L)),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
             }
         }
     }

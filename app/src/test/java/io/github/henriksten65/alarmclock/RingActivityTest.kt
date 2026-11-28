@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
@@ -156,6 +157,20 @@ class RingActivityTest {
         assertTrue(repo.get(1)!!.isSnoozed())
         assertEquals(AlarmService::class.java.name, stoppedService())
         assertTrue(scenario.isFinishing())
+    }
+
+    @Test
+    fun snoozeSaysWhenItRingsAgain() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        TestSupport.setRingingAlarmId(1)
+        TestSupport.settings.setSnoozeMinutes(5)
+        val before = System.currentTimeMillis() + 5 * 60_000L
+        launch(1)
+        val after = System.currentTimeMillis() + 5 * 60_000L
+        // Either minute, should the clock pass a minute boundary meanwhile.
+        val shown = listOf(before, after).map { "Rings again at " + formatTime(TestSupport.context, it) }.distinct()
+        assertTrue(shown.any { compose.onAllNodesWithText(it, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() })
+        compose.onNodeWithText("Snooze 5 min", useUnmergedTree = true).assertExists()
     }
 
     @Test

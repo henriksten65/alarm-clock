@@ -18,6 +18,7 @@
     <string name="no_alarms">No alarms yet.\nTap + to add one.</string>
     <string name="snooze">Snooze</string>
     <string name="snooze_minutes">Snooze %1$d min</string>
+    <string name="snooze_rings_again_at">Rings again at %1$s</string>
     <string name="dismiss">Dismiss</string>
     <string name="back_while_ringing">Tap Dismiss or Snooze to stop the alarm</string>
     <string name="channel_name">Ringing alarms</string>
