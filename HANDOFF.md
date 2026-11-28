@@ -57,7 +57,7 @@ asks for features one at a time, tests them in the emulator, and then says
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a
-  5 s timeout per sound; Settings → Ringing → **Gradually louder** (`AppSettings.gradualVolume`, 10 % → 100 % in
+  5 s timeout per sound; Settings → Ringing → **Gradually louder** (`AppSettings.gradualVolume`, on by default, 10 % → 100 % in
   30 s); `Timer.onDone` re-arms instead of ringing if > 1 s is left (logs a warning; see the early-ring report);
   alarm/timer lists are read item by item and unreadable data is kept as `alarms_unreadable` /
   `timers_unreadable`. 274 tests.

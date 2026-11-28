@@ -193,8 +193,9 @@ class AlarmServiceTest {
     }
 
     @Test
-    fun fullVolumeUnlessGraduallyLouder() {
+    fun fullVolumeWhenGraduallyLouderIsOff() {
         playable(fallbackUri)
+        TestSupport.settings.setGradualVolume(false)
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
         assertEquals(1f, shadowOf(player(start(1).get())!!).leftVolume, 0f)
     }
@@ -203,7 +204,7 @@ class AlarmServiceTest {
     fun graduallyLouderStartsQuietAndReachesFullVolume() {
         // An hour long, so the fake player doesn't loop (and keep the looper busy) while time passes.
         ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(context, fallbackUri), ShadowMediaPlayer.MediaInfo(3_600_000, 0))
-        TestSupport.settings.setGradualVolume(true)
+        // On by default.
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
         val player = player(start(1).get())!!
         assertEquals(AlarmService.RAMP_START_VOLUME, shadowOf(player).leftVolume, 0.01f)

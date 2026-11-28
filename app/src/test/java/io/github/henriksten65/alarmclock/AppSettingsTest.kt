@@ -24,6 +24,7 @@ class AppSettingsTest {
         assertEquals(10, settings.snoozeMinutes.value)
         assertEquals(10, settings.autoStopMinutes.value)
         assertTrue(settings.vibrate.value)
+        assertTrue(settings.gradualVolume.value)
         assertTrue(settings.showSkipNext.value)
         assertEquals(ThemeMode.SYSTEM, settings.themeMode.value)
     }

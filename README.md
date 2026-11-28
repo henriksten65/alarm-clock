@@ -26,7 +26,7 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   changes, the dialog closes or the app leaves the screen, and says so if the sound can't be played
 - Settings → **Ringing**: snooze length and "Stop ringing after" (1, 5, 10, 15, 20 or 30 min;
   default 10), **Vibrate** on/off and **Gradually louder** (starts at 10% and reaches the alarm volume
-  after 30 seconds; off by default)
+  after 30 seconds; on by default)
 - Settings → **Appearance**: light or dark colours, or **Same as phone** (default)
 - Exact alarms via `AlarmManager.setAlarmClock()` (ring on time even in Doze; shows the
   alarm icon in the status bar)

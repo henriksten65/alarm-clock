@@ -94,8 +94,8 @@ class AppSettings private constructor(context: Context) {
         prefs.edit { putBoolean(KEY_VIBRATE, enabled) }
     }
 
-    /** Whether the alarm starts quietly and gets louder over [AlarmService.RAMP_MILLIS] (off by default). */
-    private val _gradualVolume = MutableStateFlow(prefs.getBoolean(KEY_GRADUAL_VOLUME, false))
+    /** Whether the alarm starts quietly and gets louder over [AlarmService.RAMP_MILLIS] (on by default). */
+    private val _gradualVolume = MutableStateFlow(prefs.getBoolean(KEY_GRADUAL_VOLUME, true))
     val gradualVolume: StateFlow<Boolean> = _gradualVolume.asStateFlow()
 
     fun setGradualVolume(enabled: Boolean) {
