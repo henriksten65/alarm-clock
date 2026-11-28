@@ -1,5 +1,7 @@
 package io.github.henriksten65.alarmclock
 
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import android.app.AlarmManager
 import android.content.Context
 import android.provider.Settings
@@ -43,6 +45,12 @@ object TestSupport {
     private fun resetTimer() {
         Timer::class.java.getDeclaredField("loaded").apply { isAccessible = true }.setBoolean(Timer, false)
         Stopwatch::class.java.getDeclaredField("loaded").apply { isAccessible = true }.setBoolean(Stopwatch, false)
+    }
+
+    /** Lets timer [id]'s time run out, then delivers its AlarmManager alarm. */
+    fun timerDone(id: Int) {
+        ShadowSystemClock.advanceBy(Duration.ofMillis(Timer.get(context, id)!!.remaining()))
+        Timer.onDone(context, id)
     }
 
     /** Pretends an alarm is ringing (or nothing, for null), as [AlarmService] does while it runs. */

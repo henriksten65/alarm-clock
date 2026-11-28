@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -13,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
-import org.json.JSONException
 import org.json.JSONObject
 
 enum class TimerStatus { IDLE, RUNNING, PAUSED }
@@ -201,10 +201,20 @@ object Timer {
 
     fun isRinging(id: Int) = timerIdOf(AlarmService.ringingAlarmId.value) == id
 
-    /** The timer's AlarmManager alarm went off: ring. */
+    /**
+     * The timer's AlarmManager alarm went off: ring. If more than [EARLY_TOLERANCE_MILLIS] is still
+     * left, the alarm came early (a timer once rang 45 s early on the user's phone, cause unknown):
+     * set it again for the real end instead, and log it.
+     */
     fun onDone(context: Context, id: Int) {
         val state = get(context, id) ?: return
         if (state.status != TimerStatus.RUNNING) return
+        val left = state.remaining()
+        if (left > EARLY_TOLERANCE_MILLIS) {
+            Log.w(TAG, "Timer $id done ${left} ms early; set again")
+            run(context, state, left)
+            return
+        }
         save(context, state.copy(status = TimerStatus.IDLE, totalMillis = 0L))
         ContextCompat.startForegroundService(
             context,
@@ -231,7 +241,8 @@ object Timer {
                     when {
                         left > 0 -> run(context, state, left)
                         -left < ringLateWindow -> {
-                            save(context, state.copy(bootCount = bootCount(context)))
+                            // endElapsed was on the old boot's clock: it ends now.
+                            save(context, state.copy(bootCount = bootCount(context), endElapsed = SystemClock.elapsedRealtime()))
                             onDone(context, state.id)
                         }
                         else -> reset(context, state.id)
@@ -284,12 +295,7 @@ object Timer {
         val p = prefs(context)
         _lastDuration.value = p.getLong(KEY_LAST_DURATION, TimerState().durationMillis)
         _timers.value = p.getString(KEY_TIMERS, null)?.let { raw ->
-            try {
-                val array = JSONArray(raw)
-                List(array.length()) { TimerState.fromJson(array.getJSONObject(it)) }
-            } catch (e: JSONException) {
-                emptyList()
-            }
+            parseJsonList(raw, TimerState::fromJson) { keepUnreadable(p, KEY_TIMERS, raw) }
         } ?: migrateSingleTimer(context)
         loaded = true
     }
@@ -385,6 +391,8 @@ object Timer {
     private fun prefs(context: Context) = deviceProtectedPrefs(context, "timer")
 
     const val CHANNEL_ID = "timer"
+    const val EARLY_TOLERANCE_MILLIS = 1_000L
+    private const val TAG = "Timer"
     private const val NOTIFICATION_ID_BASE = 3000
     private const val KEY_TIMERS = "timers"
     private const val KEY_LAST_ID = "last_id"

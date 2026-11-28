@@ -55,7 +55,7 @@ class RingActivityTest {
     @Test
     fun aTimerSaysTimesUpWithItsLabel() {
         Timer.add(context, 60_000L, "Eggs")
-        Timer.onDone(context, 1)
+        TestSupport.timerDone(1)
         TestSupport.setRingingAlarmId(Timer.ringId(1))
         launch(Timer.ringId(1))
         compose.onNodeWithText("Time's up: Eggs").assertExists()
@@ -64,7 +64,7 @@ class RingActivityTest {
     @Test
     fun aTimerWithoutLabelSaysTimesUpWithItsLength() {
         Timer.add(context, 90_000L)
-        Timer.onDone(context, 1)
+        TestSupport.timerDone(1)
         TestSupport.setRingingAlarmId(Timer.ringId(1))
         launch(Timer.ringId(1))
         compose.onNodeWithText("Time's up: 1:30 timer").assertExists()
@@ -74,13 +74,13 @@ class RingActivityTest {
     fun followsASecondTimerThatStartsRingingWhileItShows() {
         Timer.add(context, 60_000L, "Tea")
         Timer.add(context, 60_000L, "Eggs")
-        Timer.onDone(context, 1)
+        TestSupport.timerDone(1)
         TestSupport.setRingingAlarmId(Timer.ringId(1))
         launch(Timer.ringId(1))
         compose.onNodeWithText("Time's up: Tea").assertExists()
 
         // Eggs ends too: the service rings it now, and this screen's +1 min is for Eggs.
-        Timer.onDone(context, 2)
+        TestSupport.timerDone(2)
         TestSupport.setRingingAlarmId(Timer.ringId(2))
         compose.onNodeWithText("Time's up: Eggs").assertExists()
         compose.onNodeWithText("+1 min").performClick()

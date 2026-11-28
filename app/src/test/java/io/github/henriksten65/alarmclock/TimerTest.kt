@@ -228,9 +228,34 @@ class TimerTest {
     }
 
     @Test
+    fun unreadableTimerDataIsKept() {
+        val prefs = deviceProtectedPrefs(context, "timer")
+        prefs.edit().putString("timers", "[{\"id\":1,").commit()
+        TestSupport.restartProcess()
+        assertTrue(Timer.timers(context).value.isEmpty())
+        assertEquals("[{\"id\":1,", prefs.getString("timers_unreadable", null))
+    }
+
+    @Test
+    fun anAlarmThatComesEarlyIsSetAgainInsteadOfRinging() {
+        Timer.add(context, minute)
+        pass(15_000L)
+        Timer.onDone(context, 1)
+        assertNull(app.nextStartedService)
+        assertEquals(TimerStatus.RUNNING, state().status)
+        val alarm = shadowOf(context.getSystemService(AlarmManager::class.java)).peekNextScheduledAlarm()!!
+        assertEquals(state().endElapsed, alarm.triggerAtTime)
+
+        // Within a second of the end it rings.
+        pass(minute - 15_000L - 500L)
+        Timer.onDone(context, 1)
+        assertEquals(AlarmService::class.java.name, app.nextStartedService?.component?.className)
+    }
+
+    @Test
     fun deletingARingingTimerStopsIt() {
         Timer.add(context, minute)
-        Timer.onDone(context, 1)
+        TestSupport.timerDone(1)
         TestSupport.setRingingAlarmId(Timer.ringId(1))
         Timer.delete(context, 1)
         assertEquals(AlarmService::class.java.name, app.nextStoppedService?.component?.className)
@@ -275,7 +300,7 @@ class TimerTest {
     @Test
     fun addMinuteOnARingingTimerStopsItAndRunsAMinute() {
         Timer.add(context, minute)
-        Timer.onDone(context, 1)
+        TestSupport.timerDone(1)
         TestSupport.setRingingAlarmId(Timer.ringId(1))
         Timer.addMinute(context, 1)
         assertEquals(AlarmService::class.java.name, app.nextStoppedService?.component?.className)

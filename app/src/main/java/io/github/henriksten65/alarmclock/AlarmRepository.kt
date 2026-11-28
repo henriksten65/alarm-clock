@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
-import org.json.JSONException
 
 /**
  * Stores alarms in SharedPreferences as JSON and exposes them as a [StateFlow]
@@ -39,12 +38,7 @@ class AlarmRepository private constructor(context: Context) {
 
     private fun load(): List<Alarm> {
         val raw = prefs.getString(KEY_ALARMS, null) ?: return emptyList()
-        return try {
-            val array = JSONArray(raw)
-            List(array.length()) { Alarm.fromJson(array.getJSONObject(it)) }.sortedWith(ORDER)
-        } catch (e: JSONException) {
-            emptyList()
-        }
+        return parseJsonList(raw, Alarm::fromJson) { keepUnreadable(prefs, KEY_ALARMS, raw) }.sortedWith(ORDER)
     }
 
     private fun save(list: List<Alarm>) {

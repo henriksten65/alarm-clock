@@ -25,6 +25,36 @@ class AlarmRepositoryTest {
     // --- JSON ---
 
     @Test
+    fun anUnreadableAlarmIsLeftOutAndTheDataKept() {
+        val prefs = deviceProtectedPrefs(TestSupport.context, "alarms")
+        val raw = """[{"id":1,"hour":7,"minute":0},{"id":2,"minute":30}]"""
+        prefs.edit().putString("alarms", raw).commit()
+        TestSupport.restartProcess()
+
+        assertEquals(listOf(1), TestSupport.repository.alarms.value.map { it.id })
+        assertEquals(raw, prefs.getString("alarms_unreadable", null))
+    }
+
+    @Test
+    fun unreadableAlarmDataIsKeptBeforeItIsOverwritten() {
+        val prefs = deviceProtectedPrefs(TestSupport.context, "alarms")
+        prefs.edit().putString("alarms", "[{\"id\":1,").commit()
+        TestSupport.restartProcess()
+
+        assertTrue(TestSupport.repository.alarms.value.isEmpty())
+        TestSupport.repository.upsert(Alarm(id = 5, hour = 8, minute = 0))
+        assertEquals("[{\"id\":1,", prefs.getString("alarms_unreadable", null))
+    }
+
+    @Test
+    fun readableAlarmsLeaveNoBackup() {
+        TestSupport.repository.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        TestSupport.restartProcess()
+        assertEquals(1, TestSupport.repository.alarms.value.size)
+        assertNull(deviceProtectedPrefs(TestSupport.context, "alarms").getString("alarms_unreadable", null))
+    }
+
+    @Test
     fun jsonRoundTripKeepsEveryField() {
         val alarm = Alarm(
             id = 7, hour = 6, minute = 45, label = "Work", enabled = false, days = Alarm.WEEKDAYS,
