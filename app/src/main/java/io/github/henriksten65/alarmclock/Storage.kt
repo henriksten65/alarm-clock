@@ -20,11 +20,20 @@ import org.json.JSONObject
 fun deviceProtectedPrefs(context: Context, name: String): SharedPreferences {
     val app = context.applicationContext
     val deviceContext = app.createDeviceProtectedStorageContext()
-    if (app.getSystemService(UserManager::class.java).isUserUnlocked) {
+    // Moving looks at the files, so it's done once per file and process, not on every use.
+    if (name !in movedPrefs && app.getSystemService(UserManager::class.java).isUserUnlocked) {
         deviceContext.moveSharedPreferencesFrom(app, name)
+        movedPrefs += name
     }
     return deviceContext.getSharedPreferences(name, Context.MODE_PRIVATE)
 }
+
+/** The prefs files [deviceProtectedPrefs] has moved over (or found nothing to move) in this process. */
+private val movedPrefs: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+/** Tests: forget which files were moved (as after a process restart). */
+@androidx.annotation.VisibleForTesting
+internal fun resetMovedPrefsForTests() = movedPrefs.clear()
 
 /**
  * The items of the JSON array [raw], read with [read]. An item that can't be read is left out
