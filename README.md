@@ -34,13 +34,17 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
 - **Upcoming alarm** notification from two hours before an alarm until it rings ("Upcoming alarm
   07:30 · Work", or "Snoozed until 06:25"): an icon in the status bar, no sound. Its **Dismiss**
   button skips just that ring (a one-time alarm switches off, a repeating one skips to its next
-  day, a snooze is cancelled). Swiped away, it stays away for that ring
+  day, a snooze is cancelled). Swiped away, it stays away for that ring. After midnight it says
+  "tomorrow 00:15"
 - When an alarm rings: looping alarm sound + vibration from a foreground service (music or other
   audio pauses or gets quieter meanwhile; a sound that can't be read or takes over 5 s to load is
   replaced by the next in the fallback chain),
   a full-screen ring screen (also over the lock screen), and a notification with
   **Snooze** and **Dismiss**
-- On the ring screen, Back doesn't hide a ringing alarm; it shows "Tap Dismiss or Snooze to stop the alarm"
+- On the ring screen, Back doesn't hide a ringing alarm; it shows "Tap Dismiss or Snooze to stop the alarm".
+  The Snooze button says when the alarm would ring again ("Snooze 10 min · Rings again at 06:25")
+- During a phone call a ringing alarm plays quietly (never silent), and at full volume again after the call.
+  If Android stops the ringing service, it starts again with the same alarm
 - Rings stop automatically after the "Stop ringing after" time, followed by a "Missed alarm: 06:15 · Label"
   (or "Missed timer: Label") notification
 - If another alarm or timer goes off while one rings, the newer one takes over, and the one it stopped
@@ -159,7 +163,7 @@ app/src/main/java/io/github/henriksten65/alarmclock/
   AppSettings.kt      user settings (time entry, 24-hour typing, alarm sound, snooze, auto-stop, vibrate, gradually louder, keypad, Skip next, last tab, theme), SharedPreferences + StateFlow
   AlarmSound.kt       alarm sound picker intent, display name, persisting file access, audio attributes
   AlarmHealth.kt      checks for settings that would silence/hide alarms (+ intents to fix them)
-  Storage.kt          device-protected SharedPreferences (Direct Boot) + migration
+  Storage.kt          device-protected SharedPreferences (Direct Boot) + migration, JSON list read/write
   AlarmScheduler.kt   AlarmManager scheduling, cancel, snooze, stop ringing
   AlarmActions.kt     what the alarm list does on save / switch / delete / Undo (no UI)
   TimerPresets.kt     saved timer presets
@@ -170,13 +174,13 @@ app/src/main/java/io/github/henriksten65/alarmclock/
   StopwatchReceiver.kt  stopwatch notification buttons (Pause/Resume/Lap/Reset)
   UpcomingAlarm.kt    "Upcoming alarm" notification two hours before (own AlarmManager reminder)
   AlarmReceiver.kt    fires when an alarm goes off; handles Snooze/Dismiss actions
-  AlarmService.kt     foreground service: sound, vibration, ringing notification
-  BootReceiver.kt     reschedules alarms after reboot / time changes (restoreSchedules, also at app start)
+  AlarmService.kt     foreground service: sound, vibration, ringing notification; ring() starts it for alarms and timers
+  BootReceiver.kt     reschedules alarms after reboot / time changes (restoreSchedules, also at app start); renames notification channels on a language change
   RingActivity.kt     full-screen "alarm is ringing" activity
   MainActivity.kt     entry point, asks for notification permission
   TimeFormat.kt       time formatting helpers (respects 12/24-hour setting)
   ui/                 Compose screens and theme (AlarmListScreen, AlarmCards, EditAlarmDialog,
-                      SettingsDialog, TimerScreen, StopwatchScreen, RingScreen, …)
+                      SettingsDialog, TimerScreen, TimerCards, TimerEntry, StopwatchScreen, RingScreen, …)
 app/src/test/…        automated tests (see "Automated tests")
 ```
 
@@ -197,7 +201,7 @@ Console if you ever publish it.
 
 ## Automated tests
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 301 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 307 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |

@@ -79,10 +79,21 @@ asks for features one at a time, tests them in the emulator, and then says
   notification stays away when the app starts (`setDeleteIntent` → prefs `upcoming_swiped`, alarm id → ring
   time; shown again for a different ring time). `Timer.onDone` catches the refused foreground-service start
   (Android 12/12L with exact alarms off: the timer's alarm is inexact) and posts "Missed timer … Couldn't
-  ring: alarms & reminders aren't allowed" (`Timer.startRingService` is the test hook). 301 tests.
+  ring: alarms & reminders aren't allowed".
+  Ideas round (same day, user picked 1–8 and 11–13 of the review's ideas): `AlarmService` returns
+  `START_REDELIVER_INTENT` (checked: `kill -9` while ringing → rings again in a new process); while another app has
+  audio focus (a call; delayed focus accepted) the alarm plays at `RAMP_START_VOLUME` (checked with `adb emu gsm
+  call`). `AlarmService.ring()` starts ringing for alarms and timers and posts "Missed … Couldn't ring" when Android
+  refuses (`AlarmService.startService` is the test hook). `deviceProtectedPrefs` moves old files once per process.
+  `readJsonList` / `writeJsonList` in Storage.kt. `ui/TimerScreen.kt` split into `TimerCards.kt`, `TimerEntry.kt`.
+  A new alarm has id 0 until saved. `BootReceiver` renames notification channels on `LOCALE_CHANGED` (unit test only:
+  no shell command changes the system language). Ring screen: "Rings again at 06:25" under Snooze. Upcoming alarm
+  after midnight: "tomorrow 00:15". Idea 3 (PendingIntent collisions) needed no change: every one differs by
+  component, action, data or request code. Idea 5 saved far less than estimated (about 4 lines per store); the
+  object vs getInstance singletons were left as they are. 307 tests.
 - GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.13` (latest); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **301**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **307**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Git history and tags:
