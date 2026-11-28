@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import java.time.format.TextStyle
 import java.util.Calendar
 import java.util.Locale
+import java.util.SimpleTimeZone
 import java.util.TimeZone
 
 /** The texts on the alarm cards, the "Next alarm" summary and the "Alarm set for …" message. */
@@ -42,6 +43,19 @@ class TimeFormatTest {
         assertEquals("18:30", formatTime(context, 18, 30))
         TestSupport.use24HourClock(false)
         assertEquals("6:30 pm", formatTime(context, 18, 30).lowercase().replace(' ', ' '))
+    }
+
+    @Test
+    fun formatTimeOnTheDayClocksSkipAnHour() {
+        // A zone whose clocks jump from 02:00 to 03:00 today, so 02:30 doesn't exist today.
+        val today = Calendar.getInstance()
+        val month = today.get(Calendar.MONTH)
+        val day = today.get(Calendar.DAY_OF_MONTH)
+        val twoAm = 2 * 60 * 60 * 1000
+        TimeZone.setDefault(SimpleTimeZone(3_600_000, "Test/SkipToday", month, day, 0, twoAm, (month + 6) % 12, 1, 0, twoAm))
+        assertEquals("02:30", formatTime(context, 2, 30))
+        assertEquals("02:00", formatTime(context, 2, 0))
+        assertEquals("03:00", formatTime(context, 3, 0))
     }
 
     @Test

@@ -5,15 +5,17 @@ import android.text.format.DateFormat
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
-/** Formats a time using the device's 12/24-hour preference. */
+/**
+ * Formats a clock time using the device's 12/24-hour preference. Formats in UTC, which never
+ * changes clocks, so 02:30 still reads 02:30 on the day the local clocks skip 02:00–02:59.
+ */
 fun formatTime(context: Context, hour: Int, minute: Int): String {
-    val cal = Calendar.getInstance().apply {
-        set(Calendar.HOUR_OF_DAY, hour)
-        set(Calendar.MINUTE, minute)
-    }
-    return DateFormat.getTimeFormat(context).format(cal.time)
+    val format = DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    return format.format(Date((hour * 60L + minute) * 60_000L))
 }
 
 fun formatTime(context: Context, millis: Long): String =
