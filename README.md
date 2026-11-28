@@ -26,7 +26,8 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   changes, the dialog closes or the app leaves the screen, and says so if the sound can't be played
 - Settings → **Ringing**: snooze length and "Stop ringing after" (1, 5, 10, 15, 20 or 30 min;
   default 10), **Vibrate** on/off and **Gradually louder** (starts at 10% and reaches the alarm volume
-  after 30 seconds; on by default)
+  after 30 seconds; on by default) and **Hold to dismiss** (Dismiss on the ring screen must be held
+  for a second, so a sleepy tap can't stop the alarm; off by default)
 - Settings → **Appearance**: light or dark colours, or **Same as phone** (default)
 - Exact alarms via `AlarmManager.setAlarmClock()` (ring on time even in Doze; shows the
   alarm icon in the status bar)
@@ -64,7 +65,8 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
 - **Timer** tab (bottom tabs; a side rail in landscape) with **several timers**, each with an
   optional **label** ("Eggs"). Type the time on a keypad (digits fill in from the right: 1-3-0 is
   1 min 30 s; the last time used is shown and typing replaces it), add a label if you like, then
-  **Start**. Each timer is a card with a progress ring, **Pause/Resume**, **+1 min** and **Reset**;
+  **Start**. **Save as preset** keeps a time and label (up to 12) as a chip above the timers and
+  on the keypad: one tap starts that timer, a long press deletes the preset. Each timer is a card with a progress ring, **Pause/Resume**, **+1 min** and **Reset**;
   **+** adds another timer, tapping the label changes it, and **×** deletes the timer. A finished or
   reset timer stays in the list with its time and a **Start** button. A timer that isn't running
   (finished, reset or paused) can be **edited** with the pencil or by tapping its time: the keypad
@@ -127,6 +129,15 @@ keyPassword=…
 **Back up the keystore and `keystore.properties`.** Android installs an update only if it's
 signed with the same key. Without the key you'd have to uninstall the app, deleting its alarms.
 
+**`tools/release.sh`** does the version and release steps: `tools/release.sh bump 3.14` (versionCode + 1,
+versionName, commit "Alarm Clock version 3.14", tag `v3.14`; nothing pushed) and
+`tools/release.sh publish 3.14 notes.md` (signed APK, signature check, SHA-256 into the notes at
+`{{SHA256}}`, asks before pushing and creating the GitHub Release, then checks the uploaded APK).
+
+**Backups:** Android's backup and phone-to-phone transfer copy only the alarms, the settings and the
+timer presets (`res/xml/data_extraction_rules.xml`, `backup_rules.xml`). The app registers restored
+alarms when it's opened, and also re-registers everything on every fresh start (e.g. after a force stop).
+
 To install: copy the APK to the phone, open it, and allow "Install unknown apps" for the app you
 opened it with. Or use `adb install AlarmClock-2.4-release.apk`. Debug builds have the id
 `io.github.henriksten65.alarmclock.debug` and the name "Alarm Clock Debug", so they install next
@@ -149,6 +160,9 @@ app/src/main/java/io/github/henriksten65/alarmclock/
   AlarmHealth.kt      checks for settings that would silence/hide alarms (+ intents to fix them)
   Storage.kt          device-protected SharedPreferences (Direct Boot) + migration
   AlarmScheduler.kt   AlarmManager scheduling, cancel, snooze, stop ringing
+  AlarmActions.kt     what the alarm list does on save / switch / delete / Undo (no UI)
+  TimerPresets.kt     saved timer presets
+  Notifications.kt    notification helpers; a tag per kind of notification
   Timer.kt            the timers: list + state, their AlarmManager alarms, countdown notifications
   TimerReceiver.kt    timer done + notification buttons (Pause/Resume/+1 min/Reset)
   Stopwatch.kt        the stopwatch: state, laps, count-up notification
@@ -156,11 +170,12 @@ app/src/main/java/io/github/henriksten65/alarmclock/
   UpcomingAlarm.kt    "Upcoming alarm" notification two hours before (own AlarmManager reminder)
   AlarmReceiver.kt    fires when an alarm goes off; handles Snooze/Dismiss actions
   AlarmService.kt     foreground service: sound, vibration, ringing notification
-  BootReceiver.kt     reschedules alarms after reboot / time changes
+  BootReceiver.kt     reschedules alarms after reboot / time changes (restoreSchedules, also at app start)
   RingActivity.kt     full-screen "alarm is ringing" activity
   MainActivity.kt     entry point, asks for notification permission
   TimeFormat.kt       time formatting helpers (respects 12/24-hour setting)
-  ui/                 Compose screens and theme
+  ui/                 Compose screens and theme (AlarmListScreen, AlarmCards, EditAlarmDialog,
+                      SettingsDialog, TimerScreen, StopwatchScreen, RingScreen, …)
 app/src/test/…        automated tests (see "Automated tests")
 ```
 
@@ -181,7 +196,7 @@ Console if you ever publish it.
 
 ## Automated tests
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 274 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 297 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |
@@ -193,11 +208,14 @@ JVM in about 15 seconds — no device or emulator needed. Report: `app/build/rep
 | `TimeFormatTest` | card/summary texts, week order per locale, countdowns |
 | `AlarmSchedulerTest` | AlarmManager scheduling, snooze, skip, rescheduling after reboot (missed alarms) / time change |
 | `TimerTest` | timers: add/start/pause/resume/+1 min/reset/delete, labels, independence, their alarms and notifications, ringing, an alarm that comes early, unreadable data, reboots, moving 3.0's timer over |
-| `ui/TimerScreenTest`, `ui/LabelDialogTest` | Alarms/Timer tabs, the keypad (phone and calculator order) with a label, timer cards (Start/Pause/Resume/Reset/delete), adding a second timer, Time's up, the label dialog |
+| `ui/TimerScreenTest`, `ui/LabelDialogTest` | Alarms/Timer tabs, the keypad (phone and calculator order) with a label, timer cards (Start/Pause/Resume/Reset/delete), adding a second timer, Time's up, the label dialog, presets, Undo across tabs |
+| `TimerPresetsTest` | presets: saving, duplicates, the limit of 12, deleting, starting, backup rules |
+| `AlarmActionsTest` | save / switch off / delete / Undo of alarms, stopping a ringing one |
+| `NotificationTagTest` | notification kinds don't replace each other; untagged ones from older versions are removed |
 | `StopwatchTest`, `ui/StopwatchScreenTest` | stopwatch: start/pause/resume/lap/reset, notification and its buttons, app restart, reboot and clock change, the Stopwatch tab |
 | `UpcomingAlarmTest` | "Upcoming alarm" notification: reminder two hours before, shown/hidden as alarms change or ring, Dismiss |
 | `OpenAppIntentTest` | the notifications' "open the app" intents don't replace each other |
-| `ReceiversTest` | alarm fired, Snooze/Dismiss actions, boot/update/time-change broadcasts |
+| `ReceiversTest` | app start registers lost alarms/timers again, alarm fired, Snooze/Dismiss actions, boot/update/time-change broadcasts |
 | `AlarmServiceTest` | ringing notification, sound fallback chain (incl. a sound that loads too slowly), audio focus, gradually louder, vibration, auto-stop + missed-alarm/timer notification, a ring taken over by another |
 | `AlarmHealthTest` | warning-banner checks (notifications, volume, Do Not Disturb) |
 | `ui/RotationTest` | rotating between tab bar (portrait) and rail (landscape) keeps typed text |

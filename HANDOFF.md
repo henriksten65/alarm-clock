@@ -60,10 +60,22 @@ asks for features one at a time, tests them in the emulator, and then says
   5 s timeout per sound; Settings → Ringing → **Gradually louder** (`AppSettings.gradualVolume`, on by default, 10 % → 100 % in
   30 s); `Timer.onDone` re-arms instead of ringing if > 1 s is left (logs a warning; see the early-ring report);
   alarm/timer lists are read item by item and unreadable data is kept as `alarms_unreadable` /
-  `timers_unreadable`. 274 tests.
+  `timers_unreadable`.
+  Second round (same day): `restoreSchedules` (BootReceiver.kt) also runs at every fresh app start (force stop /
+  restored backup left alarms unregistered); a timer whose alarm was lost long ago is reset. Backup rules: only
+  `alarms.xml`, `settings.xml`, `timer_presets.xml` (`res/xml/`; checked with `bmgr` + LocalTransport + `pm clear`).
+  Notifications use a tag per kind (`NotificationTag`; only the ringing one is untagged id 1), old untagged ones are
+  removed by `restoreSchedules`. Settings → Ringing → **Hold to dismiss** (`AppSettings.holdToDismiss`, off;
+  `HoldButton` in `RingScreen.kt`, 1 s, screen readers get a click action). Undo survives tab switches (snackbar state
+  in `MainScreen`). `AlarmListScreen.kt` split into `AlarmCards.kt`, `EditAlarmDialog.kt`, `SettingsDialog.kt`.
+  `AlarmActions` (enable/disable/delete/restore). Tests use `resetForTests()` etc. instead of reflection.
+  Stopwatch keeps `state_unreadable`. **Timer presets** (`TimerPresets.kt`, prefs `timer_presets`, max 12, chips on
+  the Timer tab and keypad, long-press to delete). `.github/workflows/ci.yml` (tests + lint; not run yet: nothing
+  pushed), `.github/dependabot.yml` (weekly, 14-day cooldown), `tools/release.sh` (bump / publish; see §3).
+  User decided: saving an edited alarm still switches it on. 297 tests.
 - GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.13` (latest); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **274**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **297**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Git history and tags:
@@ -120,6 +132,8 @@ asks for features one at a time, tests them in the emulator, and then says
 - **JDK:** the system Java and Android Studio's bundled JBR are both **JDK 25**, so Gradle
   must be **≥ 9.1** (now 9.9.2; AGP 8.x doesn't run on Gradle ≥ 9.6). Build with:
   `JAVA_HOME=/mnt/data2/dev/android-studio/jbr ./gradlew installDebug`
+- **`tools/release.sh`** (since 2026-11-28) does both: `bump X "Co-Authored-By: …"` for "save as version X", and
+  `publish X notes.md` for a release (asks before pushing). The manual steps it automates:
 - **GitHub Release** (when the user asks for "a release"): after the version commit + tag are
   pushed, `gh release create vX <apk> --repo henriksten65/alarm-clock --title "Alarm Clock X"
   --notes-file <notes> --verify-tag --latest`. Notes follow the earlier ones (`gh release view
@@ -183,7 +197,7 @@ asks for features one at a time, tests them in the emulator, and then says
 | `RingActivity.kt` | Full-screen ring UI over the lock screen (directBootAware); Back handling |
 | `MainActivity.kt` | Creates channels, asks for POST_NOTIFICATIONS, **auto-opens RingActivity** when an alarm is ringing |
 | `TimeFormat.kt` | Time formatting, weekday names/order, "Weekdays/Weekends/Mon, Wed" text, countdown texts |
-| `ui/AlarmListScreen.kt` | Main screen: banners, Ringing card, next-alarm summary, alarm cards (snooze row), edit dialog, settings dialog, M3 TimePicker dialog, undo snackbar |
+| `ui/AlarmListScreen.kt` | Main screen: banners, Ringing card, next-alarm summary, the list, undo snackbar; pieces in `ui/AlarmCards.kt`, `ui/EditAlarmDialog.kt` (+ sound chooser, M3 TimePicker), `ui/SettingsDialog.kt`; actions in `AlarmActions.kt` |
 | `ui/KeyboardTimeDialog.kt` | Custom typed-digits time entry (`parseDigits`, visual transformation "630" → "6:30") |
 | `ui/DaySelector.kt` | Seven round toggle buttons, in the locale's week order |
 | `res/raw/fallback_alarm.wav` | Generated beep, last-resort sound (readable before unlock) |
