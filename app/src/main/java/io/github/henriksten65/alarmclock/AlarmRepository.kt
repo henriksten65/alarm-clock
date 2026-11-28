@@ -1,5 +1,6 @@
 package io.github.henriksten65.alarmclock
 
+import androidx.annotation.VisibleForTesting
 import android.content.Context
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,5 +61,11 @@ class AlarmRepository private constructor(context: Context) {
             instance ?: synchronized(this) {
                 instance ?: AlarmRepository(context).also { instance = it }
             }
+
+        /** Tests: forget the instance, so the next [getInstance] reads storage again (as after a process restart). */
+        @VisibleForTesting
+        internal fun resetForTests() {
+            instance = null
+        }
     }
 }

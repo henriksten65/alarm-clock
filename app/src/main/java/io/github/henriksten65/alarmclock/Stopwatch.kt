@@ -1,5 +1,6 @@
 package io.github.henriksten65.alarmclock
 
+import androidx.annotation.VisibleForTesting
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -137,11 +138,19 @@ object Stopwatch {
         )
     }
 
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     @Synchronized
-    private fun save(context: Context, state: StopwatchState) {
+    internal fun save(context: Context, state: StopwatchState) {
         _state.value = state
         prefs(context).edit { putString(KEY_STATE, state.toJson().toString()) }
         if (state.status == StopwatchStatus.IDLE) hideNotification(context) else showNotification(context, state)
+    }
+
+    /** Tests: read the state from storage again on next use (as after a process restart). */
+    @VisibleForTesting
+    @Synchronized
+    internal fun resetForTests() {
+        loaded = false
     }
 
     @Synchronized

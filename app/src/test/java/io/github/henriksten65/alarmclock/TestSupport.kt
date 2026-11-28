@@ -6,7 +6,6 @@ import android.app.AlarmManager
 import android.content.Context
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
 import java.util.Calendar
@@ -27,24 +26,17 @@ object TestSupport {
      * clear the singletons before each test. They are re-created from the test's own preferences.
      */
     fun resetAppState() {
-        clearStatic(AlarmRepository::class.java, "instance")
-        clearStatic(AppSettings::class.java, "instance")
+        restartProcess()
         setRingingAlarmId(null)
-        resetTimer()
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
     }
 
     /** Simulates the app process being restarted: the singletons re-read what was saved. */
     fun restartProcess() {
-        clearStatic(AlarmRepository::class.java, "instance")
-        clearStatic(AppSettings::class.java, "instance")
-        resetTimer()
-    }
-
-    /** [Timer] and [Stopwatch] read their state from storage again on next use. */
-    private fun resetTimer() {
-        Timer::class.java.getDeclaredField("loaded").apply { isAccessible = true }.setBoolean(Timer, false)
-        Stopwatch::class.java.getDeclaredField("loaded").apply { isAccessible = true }.setBoolean(Stopwatch, false)
+        AlarmRepository.resetForTests()
+        AppSettings.resetForTests()
+        Timer.resetForTests()
+        Stopwatch.resetForTests()
     }
 
     /** Lets timer [id]'s time run out, then delivers its AlarmManager alarm. */
@@ -54,11 +46,7 @@ object TestSupport {
     }
 
     /** Pretends an alarm is ringing (or nothing, for null), as [AlarmService] does while it runs. */
-    @Suppress("UNCHECKED_CAST")
-    fun setRingingAlarmId(id: Int?) {
-        val field = AlarmService::class.java.getDeclaredField("_ringingAlarmId").apply { isAccessible = true }
-        (field.get(null) as MutableStateFlow<Int?>).value = id
-    }
+    fun setRingingAlarmId(id: Int?) = AlarmService.setRingingForTests(id)
 
     /** Use a fixed zone and locale so day and DST calculations are the same on every machine. */
     fun useZoneAndLocale(zone: String = "Europe/Berlin", locale: Locale = Locale.UK) {
@@ -97,10 +85,6 @@ object TestSupport {
 
     /** The alarm clocks currently registered with AlarmManager, by trigger time. */
     fun scheduledTimes(): List<Long> = alarmClocks.map { it.triggerAtMs }.sorted()
-
-    private fun clearStatic(owner: Class<*>, name: String) {
-        owner.getDeclaredField(name).apply { isAccessible = true }.set(null, null)
-    }
 }
 
 /** Epoch millis for a wall-clock time in the default time zone. */

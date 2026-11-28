@@ -31,10 +31,7 @@ class StopwatchTest {
         shadowOf(manager).allNotifications.singleOrNull { it.channelId == Stopwatch.CHANNEL_ID }
     private fun actions() = notification()!!.actions.map { it.title.toString() }
     private fun receive(action: String) = StopwatchReceiver().onReceive(context, Intent(action))
-    private fun setState(state: StopwatchState) =
-        Stopwatch::class.java.getDeclaredMethod("save", android.content.Context::class.java, StopwatchState::class.java)
-            .apply { isAccessible = true }
-            .invoke(Stopwatch, context, state)
+    private fun setState(state: StopwatchState) = Stopwatch.save(context, state)
 
     @Test
     fun countsWhileRunningAndNotWhilePaused() {

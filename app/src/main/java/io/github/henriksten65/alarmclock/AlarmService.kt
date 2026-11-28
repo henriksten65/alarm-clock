@@ -1,5 +1,6 @@
 package io.github.henriksten65.alarmclock
 
+import androidx.annotation.VisibleForTesting
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -36,6 +37,10 @@ import kotlinx.coroutines.flow.asStateFlow
 class AlarmService : Service() {
 
     private var player: MediaPlayer? = null
+
+    /** Tests: the player of the sound that rings now. */
+    @VisibleForTesting
+    internal val currentPlayer: MediaPlayer? get() = player
     private var vibrator: Vibrator? = null
     private val handler = Handler(Looper.getMainLooper())
     /** True when the alarm stopped by itself after ringing [autoStopMinutes] without Dismiss/Snooze. */
@@ -269,6 +274,12 @@ class AlarmService : Service() {
 
         /** The id of the alarm that is ringing right now, or null. */
         val ringingAlarmId: StateFlow<Int?> = _ringingAlarmId.asStateFlow()
+
+        /** Tests: pretend [id] is ringing (null: nothing), as the service does while it runs. */
+        @VisibleForTesting
+        internal fun setRingingForTests(id: Int?) {
+            _ringingAlarmId.value = id
+        }
 
         /** A "Missed …" notification for whatever rang as [ringId] (an alarm or a timer), with [text] saying why. */
         fun notifyMissedRing(context: Context, ringId: Int, text: String) {

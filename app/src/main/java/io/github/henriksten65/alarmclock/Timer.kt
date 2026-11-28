@@ -1,5 +1,6 @@
 package io.github.henriksten65.alarmclock
 
+import androidx.annotation.VisibleForTesting
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -279,7 +280,8 @@ object Timer {
     }
 
     /** Puts [state] in place of the timer with its id (or adds it), saves, updates the notification. */
-    private fun save(context: Context, state: TimerState) {
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal fun save(context: Context, state: TimerState) {
         load(context)
         val list = _timers.value
         store(context, if (list.any { it.id == state.id }) list.map { if (it.id == state.id) state else it } else list + state)
@@ -290,6 +292,13 @@ object Timer {
     private fun store(context: Context, list: List<TimerState>) {
         _timers.value = list
         prefs(context).edit { putString(KEY_TIMERS, JSONArray(list.map { it.toJson() }).toString()) }
+    }
+
+    /** Tests: read the state from storage again on next use (as after a process restart). */
+    @VisibleForTesting
+    @Synchronized
+    internal fun resetForTests() {
+        loaded = false
     }
 
     @Synchronized

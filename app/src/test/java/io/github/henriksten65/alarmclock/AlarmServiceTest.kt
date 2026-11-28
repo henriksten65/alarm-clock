@@ -70,7 +70,7 @@ class AlarmServiceTest {
     private fun audioManager() = context.getSystemService(AudioManager::class.java)
 
     private fun player(service: AlarmService): MediaPlayer? =
-        AlarmService::class.java.getDeclaredField("player").apply { isAccessible = true }.get(service) as MediaPlayer?
+        service.currentPlayer
 
     private fun vibrator(): Vibrator = context.getSystemService(VibratorManager::class.java).defaultVibrator
 

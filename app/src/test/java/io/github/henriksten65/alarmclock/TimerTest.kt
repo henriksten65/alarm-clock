@@ -59,10 +59,7 @@ class TimerTest {
     private fun notification(): Notification? = notifications().singleOrNull()
     private fun receive(action: String, id: Int = 1) =
         TimerReceiver().onReceive(context, Intent(action).putExtra(TimerReceiver.EXTRA_TIMER_ID, id))
-    private fun setState(state: TimerState) =
-        Timer::class.java.getDeclaredMethod("save", android.content.Context::class.java, TimerState::class.java)
-            .apply { isAccessible = true }
-            .invoke(Timer, context, state)
+    private fun setState(state: TimerState) = Timer.save(context, state)
     private fun setBootCount(n: Int) = Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, n)
 
     @Test
