@@ -34,7 +34,7 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
 - **Upcoming alarm** notification from two hours before an alarm until it rings ("Upcoming alarm
   07:30 · Work", or "Snoozed until 06:25"): an icon in the status bar, no sound. Its **Dismiss**
   button skips just that ring (a one-time alarm switches off, a repeating one skips to its next
-  day, a snooze is cancelled)
+  day, a snooze is cancelled). Swiped away, it stays away for that ring
 - When an alarm rings: looping alarm sound + vibration from a foreground service (music or other
   audio pauses or gets quieter meanwhile; a sound that can't be read or takes over 5 s to load is
   replaced by the next in the fallback chain),
@@ -44,7 +44,8 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
 - Rings stop automatically after the "Stop ringing after" time, followed by a "Missed alarm: 06:15 · Label"
   (or "Missed timer: Label") notification
 - If another alarm or timer goes off while one rings, the newer one takes over, and the one it stopped
-  gets a "Missed alarm" / "Missed timer" notification ("Stopped ringing when a timer went off")
+  gets a "Missed alarm" / "Missed timer" notification ("Stopped ringing when a timer went off");
+  the newer one plays its own sound, at full volume
 - One-time alarms switch themselves off after ringing; repeating alarms reschedule for the next selected day
 - Alarms are re-registered after reboot, app update, and time / time-zone changes — and they
   ring even if the phone restarted and hasn't been unlocked yet (Direct Boot: alarm data lives in
@@ -196,7 +197,7 @@ Console if you ever publish it.
 
 ## Automated tests
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 297 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 301 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |

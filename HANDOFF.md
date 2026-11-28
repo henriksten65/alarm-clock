@@ -72,10 +72,17 @@ asks for features one at a time, tests them in the emulator, and then says
   Stopwatch keeps `state_unreadable`. **Timer presets** (`TimerPresets.kt`, prefs `timer_presets`, max 12, chips on
   the Timer tab and keypad, long-press to delete). `.github/workflows/ci.yml` (tests + lint; not run yet: nothing
   pushed), `.github/dependabot.yml` (weekly, 14-day cooldown), `tools/release.sh` (bump / publish; see §3).
-  User decided: saving an edited alarm still switches it on. 297 tests.
+  User decided: saving an edited alarm still switches it on.
+  Third round (same day): alarm cards format a clock time in UTC (`formatTime(context, hour, minute)`), so 02:30
+  no longer reads 03:30 on the spring-forward day. A ring that takes over another gets its own sound at full
+  volume (`AlarmService` rebuilt the player only when there was none). A swiped-away "Upcoming alarm"
+  notification stays away when the app starts (`setDeleteIntent` → prefs `upcoming_swiped`, alarm id → ring
+  time; shown again for a different ring time). `Timer.onDone` catches the refused foreground-service start
+  (Android 12/12L with exact alarms off: the timer's alarm is inexact) and posts "Missed timer … Couldn't
+  ring: alarms & reminders aren't allowed" (`Timer.startRingService` is the test hook). 301 tests.
 - GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.13` (latest); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **297**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **301**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Git history and tags:
@@ -381,6 +388,12 @@ Tools used:
 - Not checked on the emulator: the volume ramp itself (Android's `dumpsys audio` doesn't show a player's own
   volume; the unit test covers it), the DST fix (unit tests) and the notification-intent fix (the emulator's
   debug build has no alarm with id 1 or 2; unit test).
+- Not checked on a device: the Android 12 timer fix (the only system image is API 37, where
+  `USE_EXACT_ALARM` can't be revoked; unit test only). The emulator check of the DST card fix only shows
+  no regression (it isn't the spring-forward day; unit test).
+- On the emulator, Gradle installs the **debug** build as `io.github.henriksten65.alarmclock.debug`
+  (launcher name "Alarm Clock Debug"); `io.github.henriksten65.alarmclock` is the older release APK. Test the
+  debug one: `am start -n io.github.henriksten65.alarmclock.debug/io.github.henriksten65.alarmclock.MainActivity`.
 
 ## 9. Immediate next step
 
