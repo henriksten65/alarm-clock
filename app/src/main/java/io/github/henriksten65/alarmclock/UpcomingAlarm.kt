@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 
 /**
  * The "Upcoming alarm" notification: shown from [LEAD_MILLIS] before an alarm rings until it
@@ -38,7 +39,16 @@ object UpcomingAlarm {
     fun cancel(context: Context, alarmId: Int) {
         context.getSystemService(AlarmManager::class.java).cancel(reminderIntent(context, alarmId))
         hide(context, alarmId)
+        swiped(context).edit { remove(alarmId.toString()) }
     }
+
+    /** The user swiped the notification away: don't show it again for the ring at [ringAt]. */
+    fun onSwiped(context: Context, alarmId: Int, ringAt: Long) {
+        swiped(context).edit { putLong(alarmId.toString(), ringAt) }
+    }
+
+    /** Which ring each alarm's notification was swiped away for, by alarm id. */
+    private fun swiped(context: Context) = deviceProtectedPrefs(context, "upcoming_swiped")
 
     /** The reminder alarm went off: show the notification if the alarm is still coming up. */
     fun onReminderDue(context: Context, alarmId: Int) {
@@ -54,6 +64,8 @@ object UpcomingAlarm {
     }
 
     private fun show(context: Context, alarm: Alarm, ringAt: Long) {
+        // Swiped away for this ring: opening the app (which schedules everything again) mustn't bring it back.
+        if (swiped(context).getLong(alarm.id.toString(), 0L) == ringAt) return
         val now = System.currentTimeMillis()
         val snoozed = alarm.isSnoozed(now)
         val time = formatTime(context, ringAt)
@@ -64,6 +76,15 @@ object UpcomingAlarm {
             Intent(context, AlarmReceiver::class.java)
                 .setAction(AlarmReceiver.ACTION_DISMISS_UPCOMING)
                 .putExtra(EXTRA_ALARM_ID, alarm.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val swipe = PendingIntent.getBroadcast(
+            context,
+            alarm.id,
+            Intent(context, AlarmReceiver::class.java)
+                .setAction(AlarmReceiver.ACTION_UPCOMING_SWIPED)
+                .putExtra(EXTRA_ALARM_ID, alarm.id)
+                .putExtra(AlarmReceiver.EXTRA_RING_AT, ringAt),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         createNotificationChannel(context)
@@ -80,6 +101,7 @@ object UpcomingAlarm {
             // Gone by itself when the alarm rings (the ringing notification takes over).
             .setTimeoutAfter(ringAt - now)
             .addAction(0, context.getString(R.string.dismiss), dismiss)
+            .setDeleteIntent(swipe)
             .build()
         notifyIfAllowed(context, NotificationTag.UPCOMING, alarm.id, notification)
     }

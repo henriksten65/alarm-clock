@@ -100,6 +100,23 @@ class UpcomingAlarmTest {
     }
 
     @Test
+    fun aSwipedAwayNotificationStaysAwayWhenTheAppStarts() {
+        val alarm = alarmIn(30)
+        AlarmScheduler.schedule(context, alarm)
+        val swipe = upcoming()!!.deleteIntent
+        manager.cancelAll()
+        AlarmReceiver().onReceive(context, shadowOf(swipe).savedIntent)
+
+        restoreSchedules(context, catchUpMissed = true)
+        assertNull(upcoming())
+
+        // Moved to another time: a new ring, so it's shown again.
+        val later = alarmIn(60)
+        AlarmScheduler.schedule(context, later)
+        assertTrue(upcoming() != null)
+    }
+
+    @Test
     fun cancellingTheAlarmRemovesReminderAndNotification() {
         AlarmScheduler.schedule(context, alarmIn(30, id = 1))
         AlarmScheduler.schedule(context, alarmIn(5 * 60, id = 2))

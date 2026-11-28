@@ -16,6 +16,7 @@ class AlarmReceiver : BroadcastReceiver() {
             ACTION_DISMISS -> AlarmScheduler.stopRinging(context)
             ACTION_UPCOMING -> UpcomingAlarm.onReminderDue(context, alarmId)
             ACTION_DISMISS_UPCOMING -> AlarmScheduler.dismissUpcoming(context, alarmId)
+            ACTION_UPCOMING_SWIPED -> UpcomingAlarm.onSwiped(context, alarmId, intent.getLongExtra(EXTRA_RING_AT, 0L))
         }
     }
 
@@ -50,5 +51,7 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_DISMISS = "io.github.henriksten65.alarmclock.action.DISMISS"
         const val ACTION_UPCOMING = "io.github.henriksten65.alarmclock.action.UPCOMING"
         const val ACTION_DISMISS_UPCOMING = "io.github.henriksten65.alarmclock.action.DISMISS_UPCOMING"
+        const val ACTION_UPCOMING_SWIPED = "io.github.henriksten65.alarmclock.action.UPCOMING_SWIPED"
+        const val EXTRA_RING_AT = "io.github.henriksten65.alarmclock.EXTRA_RING_AT"
     }
 }
