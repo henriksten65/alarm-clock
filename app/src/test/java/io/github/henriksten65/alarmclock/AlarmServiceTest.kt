@@ -297,6 +297,29 @@ class AlarmServiceTest {
     }
 
     @Test
+    fun anAlarmTakingOverPlaysItsOwnSoundAtFullVolume() {
+        val first = Uri.parse("content://media/external/audio/media/1")
+        val second = Uri.parse("content://media/external/audio/media/2")
+        playable(first)
+        playable(second)
+        TestSupport.settings.setGradualVolume(true)
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0, soundUri = first.toString()))
+        repo.upsert(Alarm(id = 2, hour = 7, minute = 0, soundUri = second.toString()))
+        val controller = start(1)
+        val firstPlayer = player(controller.get())!!
+
+        // The same running service gets the second alarm.
+        controller.withIntent(Intent().putExtra(EXTRA_ALARM_ID, 2)).startCommand(0, 2)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val player = player(controller.get())!!
+        assertEquals(DataSource.toDataSource(context, second), shadowOf(player).dataSource)
+        assertTrue(player.isPlaying)
+        assertEquals(1f, shadowOf(player).leftVolume, 0f)
+        assertEquals(ShadowMediaPlayer.State.END, shadowOf(firstPlayer).state)
+    }
+
+    @Test
     fun theSameAlarmRingingAgainIsNotReportedAsMissed() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
         start(1)

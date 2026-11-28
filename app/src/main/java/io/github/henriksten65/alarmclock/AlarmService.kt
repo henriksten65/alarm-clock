@@ -61,6 +61,9 @@ class AlarmService : Service() {
 
     private var focusRequest: AudioFocusRequest? = null
 
+    /** True when this ring replaced another that was still ringing: no [AppSettings.gradualVolume]. */
+    private var takingOver = false
+
     /** When the sound started, for [AppSettings.gradualVolume]. */
     private var rampStartElapsed = 0L
     private val rampStep = object : Runnable {
@@ -81,6 +84,9 @@ class AlarmService : Service() {
         _ringingAlarmId.value?.takeIf { it != alarmId }?.let { replaced ->
             val why = if (Timer.timerIdOf(alarmId) != null) R.string.missed_replaced_by_timer else R.string.missed_replaced_by_alarm
             notifyMissedRing(this, replaced, getString(why))
+            // Play the new alarm's own sound, at full volume: the user is already being woken.
+            stopSound()
+            takingOver = true
         }
         _ringingAlarmId.value = alarmId
 
@@ -116,11 +122,7 @@ class AlarmService : Service() {
                 notifyMissedRing(this, it, resources.getQuantityString(R.plurals.missed_alarm_text, autoStopMinutes, autoStopMinutes))
             }
         }
-        player?.run {
-            stop()
-            release()
-        }
-        player = null
+        stopSound()
         focusRequest?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
         focusRequest = null
         vibrator?.cancel()
@@ -129,6 +131,16 @@ class AlarmService : Service() {
         // Tell RingActivity (if showing) to close.
         sendBroadcast(Intent(ACTION_ALARM_STOPPED).setPackage(packageName))
         super.onDestroy()
+    }
+
+    private fun stopSound() {
+        handler.removeCallbacks(prepareTimeout)
+        handler.removeCallbacks(rampStep)
+        player?.run {
+            stop()
+            release()
+        }
+        player = null
     }
 
     private fun startRinging(alarm: Alarm?) {
@@ -205,7 +217,7 @@ class AlarmService : Service() {
     private fun onPrepared(mediaPlayer: MediaPlayer) {
         if (mediaPlayer !== player) return
         handler.removeCallbacks(prepareTimeout)
-        if (AppSettings.getInstance(this).gradualVolume.value) {
+        if (AppSettings.getInstance(this).gradualVolume.value && !takingOver) {
             mediaPlayer.setVolume(RAMP_START_VOLUME, RAMP_START_VOLUME)
             rampStartElapsed = SystemClock.elapsedRealtime()
             handler.removeCallbacks(rampStep)
