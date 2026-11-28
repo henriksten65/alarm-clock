@@ -16,6 +16,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -44,9 +47,12 @@ fun MainScreen(
 ) {
     // All tabs are equal: Back leaves the app from any of them (a screen's own Back, e.g. closing
     // the new-timer keypad, still comes first).
+    // Here rather than in the Alarms tab, so a deleted alarm's Undo survives switching tabs.
+    val alarmSnackbar = remember { SnackbarHostState() }
+    val undoScope = rememberCoroutineScope()
     val content = @Composable { modifier: Modifier ->
         when (tab) {
-            Tab.ALARMS -> AlarmListScreen(repository, settings, modifier)
+            Tab.ALARMS -> AlarmListScreen(repository, settings, modifier, alarmSnackbar, undoScope)
             Tab.TIMER -> TimerScreen(modifier)
             Tab.STOPWATCH -> StopwatchScreen(modifier)
         }

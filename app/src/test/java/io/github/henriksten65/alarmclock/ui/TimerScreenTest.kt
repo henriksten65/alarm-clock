@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.henriksten65.alarmclock.Alarm
 import io.github.henriksten65.alarmclock.KeypadLayout
 import io.github.henriksten65.alarmclock.PHONE_SCREEN
 import io.github.henriksten65.alarmclock.TestSupport
@@ -69,6 +70,19 @@ class TimerScreenTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         settle()
         compose.onNodeWithText("Appearance").assertExists()
+    }
+
+    @Test
+    fun undoForADeletedAlarmSurvivesLookingAtAnotherTab() {
+        val alarm = Alarm(id = 1, hour = 7, minute = 0, label = "Work")
+        TestSupport.repository.upsert(alarm)
+        showTabs()
+        compose.onNodeWithContentDescription("Delete", substring = true).performClick()
+        settle()
+        tap("Timer")
+        tap("Alarms")
+        tap("Undo")
+        assertEquals(alarm, TestSupport.repository.get(1))
     }
 
     @Test

@@ -112,6 +112,7 @@ import io.github.henriksten65.alarmclock.timeUntilShortText
 import io.github.henriksten65.alarmclock.repeatText
 import io.github.henriksten65.alarmclock.timeUntilText
 import java.util.Calendar
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -127,7 +128,15 @@ internal val AlarmSaver = Saver<Alarm?, String>(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlarmListScreen(repository: AlarmRepository, settings: AppSettings, modifier: Modifier = Modifier) {
+fun AlarmListScreen(
+    repository: AlarmRepository,
+    settings: AppSettings,
+    modifier: Modifier = Modifier,
+    // Passed in by MainScreen, which stays while the tabs change, so a deleted alarm's Undo isn't
+    // lost when the user looks at another tab meanwhile.
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    undoScope: CoroutineScope = rememberCoroutineScope(),
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val alarms by repository.alarms.collectAsStateWithLifecycle()
@@ -185,8 +194,6 @@ fun AlarmListScreen(repository: AlarmRepository, settings: AppSettings, modifier
     }
     val now = remember(alarms, minuteTick) { System.currentTimeMillis() }
 
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
     fun stopIfRinging(alarmId: Int) {
         if (ringingAlarmId == alarmId) AlarmScheduler.stopRinging(context)
@@ -318,7 +325,7 @@ fun AlarmListScreen(repository: AlarmRepository, settings: AppSettings, modifier
                                 AlarmScheduler.cancel(context, alarm.id)
                                 repository.delete(alarm.id)
                                 stopIfRinging(alarm.id)
-                                scope.launch {
+                                undoScope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     // Up for 15 s (a little longer than the standard "long" 10 s);
                                     // cancelling showSnackbar on timeout removes it.
