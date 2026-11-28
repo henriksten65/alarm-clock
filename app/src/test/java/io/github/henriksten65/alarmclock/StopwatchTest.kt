@@ -34,6 +34,15 @@ class StopwatchTest {
     private fun setState(state: StopwatchState) = Stopwatch.save(context, state)
 
     @Test
+    fun unreadableStateIsKeptAndTheStopwatchStartsFresh() {
+        val prefs = deviceProtectedPrefs(context, "stopwatch")
+        prefs.edit().putString("state", "{\"status\":").commit()
+        TestSupport.restartProcess()
+        assertEquals(StopwatchStatus.IDLE, state().status)
+        assertEquals("{\"status\":", prefs.getString("state_unreadable", null))
+    }
+
+    @Test
     fun countsWhileRunningAndNotWhilePaused() {
         assertEquals(StopwatchStatus.IDLE, state().status)
         assertEquals(0L, state().elapsed())

@@ -156,10 +156,12 @@ object Stopwatch {
     @Synchronized
     private fun load(context: Context) {
         if (loaded) return
-        _state.value = prefs(context).getString(KEY_STATE, null)?.let { raw ->
+        val p = prefs(context)
+        _state.value = p.getString(KEY_STATE, null)?.let { raw ->
             try {
                 StopwatchState.fromJson(JSONObject(raw))
             } catch (e: JSONException) {
+                keepUnreadable(p, KEY_STATE, raw)
                 null
             }
         } ?: StopwatchState()
