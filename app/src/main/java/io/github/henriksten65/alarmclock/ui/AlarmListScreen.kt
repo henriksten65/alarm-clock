@@ -65,6 +65,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.henriksten65.alarmclock.Alarm
+import io.github.henriksten65.alarmclock.AlarmActions
 import io.github.henriksten65.alarmclock.AlarmHealth
 import io.github.henriksten65.alarmclock.AlarmRepository
 import io.github.henriksten65.alarmclock.AlarmScheduler
@@ -159,21 +160,12 @@ fun AlarmListScreen(
     val now = remember(alarms, minuteTick) { System.currentTimeMillis() }
 
 
-    fun stopIfRinging(alarmId: Int) {
-        if (ringingAlarmId == alarmId) AlarmScheduler.stopRinging(context)
-    }
-
     fun toastNextRing(alarm: Alarm) =
         Toast.makeText(context, timeUntilText(context, alarm.nextRingMillis()), Toast.LENGTH_SHORT).show()
 
     fun enableAndSchedule(alarm: Alarm) {
-        val enabled = alarm.copy(enabled = true, snoozedUntil = 0L)
-        repository.upsert(enabled)
-        val message = if (AlarmScheduler.schedule(context, enabled)) {
-            timeUntilText(context, enabled.nextRingMillis())
-        } else {
-            resources.getString(R.string.schedule_failed)
-        }
+        val message = AlarmActions.enable(context, alarm)?.let { timeUntilText(context, it.nextRingMillis()) }
+            ?: resources.getString(R.string.schedule_failed)
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
@@ -274,21 +266,13 @@ fun AlarmListScreen(
                             showSkipNext = showSkipNext,
                             onClick = { editing = alarm },
                             onToggle = { checked ->
-                                if (checked) {
-                                    enableAndSchedule(alarm)
-                                } else {
-                                    repository.upsert(alarm.copy(enabled = false, snoozedUntil = 0L, skippedAt = 0L))
-                                    AlarmScheduler.cancel(context, alarm.id)
-                                    stopIfRinging(alarm.id)
-                                }
+                                if (checked) enableAndSchedule(alarm) else AlarmActions.disable(context, alarm)
                             },
                             onCancelSnooze = { AlarmScheduler.cancelSnooze(context, alarm.id) },
                             onSkipNext = { AlarmScheduler.skipNext(context, alarm.id)?.let(::toastNextRing) },
                             onCancelSkip = { AlarmScheduler.cancelSkip(context, alarm.id)?.let(::toastNextRing) },
                             onDelete = {
-                                AlarmScheduler.cancel(context, alarm.id)
-                                repository.delete(alarm.id)
-                                stopIfRinging(alarm.id)
+                                AlarmActions.delete(context, alarm)
                                 undoScope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     // Up for 15 s (a little longer than the standard "long" 10 s);
@@ -301,11 +285,7 @@ fun AlarmListScreen(
                                             duration = SnackbarDuration.Indefinite,
                                         )
                                     }
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        // Restore exactly as it was, including on/off and any snooze.
-                                        repository.upsert(alarm)
-                                        if (alarm.enabled) AlarmScheduler.schedule(context, alarm)
-                                    }
+                                    if (result == SnackbarResult.ActionPerformed) AlarmActions.restore(context, alarm)
                                 }
                             },
                         )

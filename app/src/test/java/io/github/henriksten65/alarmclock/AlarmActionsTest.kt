@@ -1,0 +1,82 @@
+package io.github.henriksten65.alarmclock
+
+import android.app.Application
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+
+/** [AlarmActions]: what saving, switching, deleting and restoring an alarm does, without the UI. */
+@RunWith(AndroidJUnit4::class)
+class AlarmActionsTest {
+
+    private val context get() = TestSupport.context
+    private val repo get() = TestSupport.repository
+    private fun stoppedService() = shadowOf(context as Application).nextStoppedService?.component?.className
+
+    @Before
+    fun setUp() {
+        TestSupport.resetAppState()
+        TestSupport.useZoneAndLocale()
+    }
+
+    @Test
+    fun enableSavesSwitchedOnWithoutSnoozeAndSchedules() {
+        val saved = AlarmActions.enable(context, Alarm(id = 1, hour = 7, minute = 0, enabled = false, snoozedUntil = 1L))!!
+        assertTrue(saved.enabled)
+        assertEquals(0L, saved.snoozedUntil)
+        assertEquals(saved, repo.get(1))
+        assertEquals(listOf(saved.nextRingMillis()), TestSupport.scheduledTimes())
+    }
+
+    @Test
+    fun disableClearsSnoozeAndSkipCancelsAndStopsItsRing() {
+        val alarm = AlarmActions.enable(context, Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY))!!
+            .copy(snoozedUntil = System.currentTimeMillis() + 60_000L, skippedAt = 5L)
+        TestSupport.setRingingAlarmId(1)
+        AlarmActions.disable(context, alarm)
+        val saved = repo.get(1)!!
+        assertFalse(saved.enabled)
+        assertEquals(0L, saved.snoozedUntil)
+        assertEquals(0L, saved.skippedAt)
+        assertTrue(TestSupport.scheduledTimes().isEmpty())
+        assertEquals(AlarmService::class.java.name, stoppedService())
+    }
+
+    @Test
+    fun disablingAnotherAlarmLeavesTheRingingOneAlone() {
+        val alarm = AlarmActions.enable(context, Alarm(id = 1, hour = 7, minute = 0))!!
+        TestSupport.setRingingAlarmId(2)
+        AlarmActions.disable(context, alarm)
+        assertNull(stoppedService())
+    }
+
+    @Test
+    fun deleteAndRestoreBringBackTheSameAlarm() {
+        val alarm = AlarmActions.enable(context, Alarm(id = 1, hour = 7, minute = 0, label = "Work"))!!
+        TestSupport.setRingingAlarmId(1)
+        AlarmActions.delete(context, alarm)
+        assertNull(repo.get(1))
+        assertTrue(TestSupport.scheduledTimes().isEmpty())
+        assertEquals(AlarmService::class.java.name, stoppedService())
+
+        AlarmActions.restore(context, alarm)
+        assertEquals(alarm, repo.get(1))
+        assertEquals(listOf(alarm.nextRingMillis()), TestSupport.scheduledTimes())
+    }
+
+    @Test
+    fun restoringASwitchedOffAlarmSchedulesNothing() {
+        val alarm = Alarm(id = 1, hour = 7, minute = 0, enabled = false)
+        repo.upsert(alarm)
+        AlarmActions.delete(context, alarm)
+        AlarmActions.restore(context, alarm)
+        assertEquals(alarm, repo.get(1))
+        assertTrue(TestSupport.scheduledTimes().isEmpty())
+    }
+}
