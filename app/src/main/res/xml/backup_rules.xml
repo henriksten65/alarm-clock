@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below: the same as data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="device_sharedpref" path="alarms.xml" />
+    <include domain="device_sharedpref" path="settings.xml" />
+</full-backup-content>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: what cloud backup and device-to-device transfer copy. Only the alarms and the
+     settings: the timer and stopwatch state and the alarms' due times are tied to this phone's
+     clock and boots, and would give wrong timers or false "Missed alarm" notifications elsewhere.
+     The app registers restored alarms with AlarmManager when it starts (restoreSchedules). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="device_sharedpref" path="alarms.xml" />
+        <include domain="device_sharedpref" path="settings.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="device_sharedpref" path="alarms.xml" />
+        <include domain="device_sharedpref" path="settings.xml" />
+    </device-transfer>
+</data-extraction-rules>
