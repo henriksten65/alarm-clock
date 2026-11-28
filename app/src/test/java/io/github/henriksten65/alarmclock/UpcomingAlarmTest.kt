@@ -100,6 +100,16 @@ class UpcomingAlarmTest {
     }
 
     @Test
+    fun afterMidnightItSaysTomorrow() {
+        // 23:30 now, alarm at 00:15: within two hours, but tomorrow.
+        val late = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 30); set(Calendar.SECOND, 0) }
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(maxOf(0L, late.timeInMillis - now())))
+        val alarm = Alarm(id = 1, hour = 0, minute = 15, label = "Night").also { repo.upsert(it) }
+        AlarmScheduler.schedule(context, alarm)
+        assertEquals("tomorrow 00:15 · Night", shadowOf(upcoming()!!).contentText)
+    }
+
+    @Test
     fun aSwipedAwayNotificationStaysAwayWhenTheAppStarts() {
         val alarm = alarmIn(30)
         AlarmScheduler.schedule(context, alarm)

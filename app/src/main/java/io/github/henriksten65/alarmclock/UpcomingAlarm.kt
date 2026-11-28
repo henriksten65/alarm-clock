@@ -68,7 +68,8 @@ object UpcomingAlarm {
         if (swiped(context).getLong(alarm.id.toString(), 0L) == ringAt) return
         val now = System.currentTimeMillis()
         val snoozed = alarm.isSnoozed(now)
-        val time = formatTime(context, ringAt)
+        // Within two hours it can still be after midnight: "tomorrow 00:30" then, just "07:30" today.
+        val time = if (isSameDay(ringAt, now)) formatTime(context, ringAt) else dayAndTimeText(context, ringAt, now)
         val text = joinNonBlank(if (snoozed) context.getString(R.string.snoozed_until, time) else time, alarm.label)
         val dismiss = PendingIntent.getBroadcast(
             context,
@@ -104,6 +105,11 @@ object UpcomingAlarm {
             .setDeleteIntent(swipe)
             .build()
         notifyIfAllowed(context, NotificationTag.UPCOMING, alarm.id, notification)
+    }
+
+    private fun isSameDay(a: Long, b: Long): Boolean {
+        val zone = java.time.ZoneId.systemDefault()
+        return java.time.Instant.ofEpochMilli(a).atZone(zone).toLocalDate() == java.time.Instant.ofEpochMilli(b).atZone(zone).toLocalDate()
     }
 
     fun createNotificationChannel(context: Context) =
