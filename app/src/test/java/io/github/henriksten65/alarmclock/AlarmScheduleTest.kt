@@ -152,7 +152,7 @@ class AlarmScheduleTest {
 
     @Test
     fun alarmInTheSkippedHourRingsAnHourLater() {
-        // 02:30 doesn't exist on 2026-03-29; the lenient Calendar moves it to 03:30 that day.
+        // 02:30 doesn't exist on 2026-03-29; it rings at 03:30 that day.
         val alarm = Alarm(id = 1, hour = 2, minute = 30)
         assertEquals("2026-03-29 03:30 SUN", describe(alarm.nextTriggerMillis(millisOf(2026, 3, 29, 1, 0))))
     }
@@ -164,6 +164,23 @@ class AlarmScheduleTest {
         val first = alarm.nextTriggerMillis(millisOf(2026, 10, 25, 1, 0))
         assertEquals("2026-10-25 02:30 SUN", describe(first))
         assertEquals("2026-10-26 02:30 MON", describe(alarm.nextTriggerMillis(first)))
+    }
+
+    @Test
+    fun weekdayAlarmInTheSkippedHourIsBackToNormalOnMonday() {
+        // Worked out on Saturday: Sunday 2026-03-29 has no 02:30 and isn't a weekday, so Monday 02:30
+        // (Calendar used to carry the moved time over and gave Monday 01:30).
+        val alarm = Alarm(id = 1, hour = 2, minute = 30, days = Alarm.WEEKDAYS)
+        assertEquals("2026-03-30 02:30 MON", describe(alarm.nextTriggerMillis(millisOf(2026, 3, 28, 12, 0))))
+    }
+
+    @Test
+    fun dailyAlarmInTheSkippedHourRingsAt0330ThatDayOnly() {
+        val alarm = Alarm(id = 1, hour = 2, minute = 30, days = Alarm.EVERY_DAY)
+        val sunday = alarm.nextTriggerMillis(millisOf(2026, 3, 28, 12, 0))
+        assertEquals("2026-03-29 03:30 SUN", describe(sunday))
+        // As after the ring (AlarmReceiver looks from a minute later).
+        assertEquals("2026-03-30 02:30 MON", describe(alarm.nextTriggerMillis(sunday + 60_000L)))
     }
 
     // --- Skip next ---

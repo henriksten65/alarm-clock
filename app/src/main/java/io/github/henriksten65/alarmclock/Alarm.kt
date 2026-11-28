@@ -1,6 +1,12 @@
 package io.github.henriksten65.alarmclock
 
 import org.json.JSONObject
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Calendar
 
 const val EXTRA_ALARM_ID = "io.github.henriksten65.alarmclock.EXTRA_ALARM_ID"
@@ -53,19 +59,19 @@ data class Alarm(
 
     /** The next occurrence of the alarm's time (on a selected day), strictly after [fromMillis]; ignores [skippedAt]. */
     fun nextOccurrenceMillis(fromMillis: Long = System.currentTimeMillis()): Long {
-        val cal = Calendar.getInstance().apply {
-            timeInMillis = fromMillis
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        if (cal.timeInMillis <= fromMillis) cal.add(Calendar.DAY_OF_YEAR, 1)
+        // java.time, not Calendar: on a day when the clocks go forward, a time in the skipped hour
+        // (02:30) becomes 03:30 that day only. Calendar kept the moved time for the following days
+        // too (or moved it back to 01:30), so an alarm in that hour rang an hour off.
+        val zone = ZoneId.systemDefault()
+        val time = LocalTime.of(hour, minute)
+        var date = Instant.ofEpochMilli(fromMillis).atZone(zone).toLocalDate()
+        fun at(d: LocalDate) = ZonedDateTime.of(d, time, zone).toInstant().toEpochMilli()
+        if (at(date) <= fromMillis) date = date.plusDays(1)
         if (repeats) {
             // At most 6 more days until we reach a selected weekday.
-            while (!isOnDay(cal.get(Calendar.DAY_OF_WEEK))) cal.add(Calendar.DAY_OF_YEAR, 1)
+            while (!isOnDay(date.dayOfWeek.toCalendarDay())) date = date.plusDays(1)
         }
-        return cal.timeInMillis
+        return at(date)
     }
 
     fun toJson(): JSONObject = JSONObject()
@@ -107,3 +113,6 @@ data class Alarm(
         )
     }
 }
+
+/** The [Calendar] day constant ([Calendar.SUNDAY] = 1 … [Calendar.SATURDAY] = 7) for this day. */
+private fun DayOfWeek.toCalendarDay(): Int = value % 7 + 1
