@@ -193,6 +193,32 @@ class AlarmServiceTest {
     }
 
     @Test
+    fun aPhoneCallMakesTheAlarmQuietButNotSilent() {
+        playable(fallbackUri)
+        TestSupport.settings.setGradualVolume(false)
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        val player = player(start(1).get())!!
+        val listener = shadowOf(audioManager()).lastAudioFocusRequest.listener
+
+        listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        assertEquals(AlarmService.RAMP_START_VOLUME, shadowOf(player).leftVolume, 0f)
+        assertTrue(player.isPlaying)
+
+        listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
+        assertEquals(1f, shadowOf(player).leftVolume, 0f)
+    }
+
+    @Test
+    fun startedAgainWithItsAlarmIfAndroidKillsIt() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        val service = Robolectric.buildService(AlarmService::class.java).create().get()
+        assertEquals(
+            android.app.Service.START_REDELIVER_INTENT,
+            service.onStartCommand(Intent().putExtra(EXTRA_ALARM_ID, 1), 0, 1),
+        )
+    }
+
+    @Test
     fun fullVolumeWhenGraduallyLouderIsOff() {
         playable(fallbackUri)
         TestSupport.settings.setGradualVolume(false)

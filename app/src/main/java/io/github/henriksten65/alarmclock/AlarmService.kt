@@ -61,6 +61,16 @@ class AlarmService : Service() {
 
     private var focusRequest: AudioFocusRequest? = null
 
+    /**
+     * True while another app has audio focus for a while, e.g. a phone call: the alarm then plays at
+     * [RAMP_START_VOLUME] so it doesn't drown the call, but is never silent. Back to full when it ends.
+     */
+    private var focusLost = false
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        focusLost = change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS
+        applyVolume()
+    }
+
     /** True when this ring replaced another that was still ringing: no [AppSettings.gradualVolume]. */
     private var takingOver = false
 
@@ -68,11 +78,21 @@ class AlarmService : Service() {
     private var rampStartElapsed = 0L
     private val rampStep = object : Runnable {
         override fun run() {
-            val fraction = ((SystemClock.elapsedRealtime() - rampStartElapsed).toFloat() / RAMP_MILLIS).coerceIn(0f, 1f)
-            val volume = RAMP_START_VOLUME + (1f - RAMP_START_VOLUME) * fraction
-            player?.setVolume(volume, volume)
-            if (fraction < 1f) handler.postDelayed(this, RAMP_STEP_MILLIS)
+            applyVolume()
+            if (rampFraction() < 1f) handler.postDelayed(this, RAMP_STEP_MILLIS)
         }
+    }
+
+    /** How far the gradually-louder ramp is (1 when it's done or off). */
+    private var ramping = false
+    private fun rampFraction(): Float =
+        if (!ramping) 1f else ((SystemClock.elapsedRealtime() - rampStartElapsed).toFloat() / RAMP_MILLIS).coerceIn(0f, 1f)
+
+    /** Sets the player's volume from the ramp and [focusLost]. */
+    private fun applyVolume() {
+        var volume = RAMP_START_VOLUME + (1f - RAMP_START_VOLUME) * rampFraction()
+        if (focusLost) volume = minOf(volume, RAMP_START_VOLUME)
+        player?.setVolume(volume, volume)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -110,7 +130,9 @@ class AlarmService : Service() {
         autoStopMinutes = AppSettings.getInstance(this).autoStopMinutes.value
         handler.removeCallbacks(autoStop)
         handler.postDelayed(autoStop, autoStopMinutes * 60_000L)
-        return START_NOT_STICKY
+        // If Android kills the service while it rings, it's started again with the same alarm,
+        // rather than the alarm going quiet with no "Missed" notice.
+        return START_REDELIVER_INTENT
     }
 
     override fun onDestroy() {
@@ -172,13 +194,16 @@ class AlarmService : Service() {
         }
     }
 
-    /** Other audio (music, a podcast) pauses or ducks while the alarm rings. Losing focus doesn't stop the alarm. */
+    /** Other audio (music, a podcast) pauses or ducks while the alarm rings. A phone call makes the alarm quiet, never silent. */
     private fun requestAudioFocus() {
         if (focusRequest != null) return
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(alarmAudioAttributes)
+            .setAcceptsDelayedFocusGain(true)
+            .setOnAudioFocusChangeListener(focusListener, handler)
             .build()
-        getSystemService(AudioManager::class.java).requestAudioFocus(request)
+        // During a call focus isn't granted now (delayed until the call ends): play quietly meanwhile.
+        focusLost = getSystemService(AudioManager::class.java).requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         focusRequest = request
     }
 
@@ -217,14 +242,11 @@ class AlarmService : Service() {
     private fun onPrepared(mediaPlayer: MediaPlayer) {
         if (mediaPlayer !== player) return
         handler.removeCallbacks(prepareTimeout)
-        if (AppSettings.getInstance(this).gradualVolume.value && !takingOver) {
-            mediaPlayer.setVolume(RAMP_START_VOLUME, RAMP_START_VOLUME)
-            rampStartElapsed = SystemClock.elapsedRealtime()
-            handler.removeCallbacks(rampStep)
-            handler.postDelayed(rampStep, RAMP_STEP_MILLIS)
-        } else {
-            mediaPlayer.setVolume(1f, 1f)
-        }
+        ramping = AppSettings.getInstance(this).gradualVolume.value && !takingOver
+        rampStartElapsed = SystemClock.elapsedRealtime()
+        applyVolume()
+        handler.removeCallbacks(rampStep)
+        if (ramping) handler.postDelayed(rampStep, RAMP_STEP_MILLIS)
         mediaPlayer.start()
     }
 
