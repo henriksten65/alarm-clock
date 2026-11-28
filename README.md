@@ -25,7 +25,8 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   in the alarm's edit dialog) plays it on the alarm volume for up to 15 s; it stops when the sound
   changes, the dialog closes or the app leaves the screen, and says so if the sound can't be played
 - Settings → **Ringing**: snooze length and "Stop ringing after" (1, 5, 10, 15, 20 or 30 min;
-  default 10) and **Vibrate** on/off
+  default 10), **Vibrate** on/off and **Gradually louder** (starts at 10% and reaches the alarm volume
+  after 30 seconds; off by default)
 - Settings → **Appearance**: light or dark colours, or **Same as phone** (default)
 - Exact alarms via `AlarmManager.setAlarmClock()` (ring on time even in Doze; shows the
   alarm icon in the status bar)
@@ -33,7 +34,9 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   07:30 · Work", or "Snoozed until 06:25"): an icon in the status bar, no sound. Its **Dismiss**
   button skips just that ring (a one-time alarm switches off, a repeating one skips to its next
   day, a snooze is cancelled)
-- When an alarm rings: looping alarm sound + vibration from a foreground service,
+- When an alarm rings: looping alarm sound + vibration from a foreground service (music or other
+  audio pauses or gets quieter meanwhile; a sound that can't be read or takes over 5 s to load is
+  replaced by the next in the fallback chain),
   a full-screen ring screen (also over the lock screen), and a notification with
   **Snooze** and **Dismiss**
 - On the ring screen, Back doesn't hide a ringing alarm; it shows "Tap Dismiss or Snooze to stop the alarm"
@@ -141,7 +144,7 @@ All versions live in `gradle/libs.versions.toml`; Android Studio will offer upgr
 app/src/main/java/io/github/henriksten65/alarmclock/
   Alarm.kt            data class + next-trigger calculation + JSON (de)serialisation
   AlarmRepository.kt  SharedPreferences storage, exposes alarms as a StateFlow
-  AppSettings.kt      user settings (time entry, 24-hour typing, alarm sound, snooze, auto-stop, vibrate, theme), SharedPreferences + StateFlow
+  AppSettings.kt      user settings (time entry, 24-hour typing, alarm sound, snooze, auto-stop, vibrate, gradually louder, keypad, Skip next, last tab, theme), SharedPreferences + StateFlow
   AlarmSound.kt       alarm sound picker intent, display name, persisting file access, audio attributes
   AlarmHealth.kt      checks for settings that would silence/hide alarms (+ intents to fix them)
   Storage.kt          device-protected SharedPreferences (Direct Boot) + migration
@@ -178,23 +181,24 @@ Console if you ever publish it.
 
 ## Automated tests
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 239 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 274 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |
 |---|---|
-| `AlarmScheduleTest` | next ring time: one-time/weekday alarms, month/year end, DST changes, Skip next, snooze |
+| `AlarmScheduleTest` | next ring time: one-time/weekday alarms, month/year end, DST changes (incl. alarms in the skipped hour), Skip next, snooze |
 | `ui/ParseDigitsTest` | typed time entry ("630" → 6:30, 12/24-hour, invalid input) |
-| `AlarmRepositoryTest` | JSON format incl. version 1 data, ordering, ids never reused, Direct Boot storage + migration |
+| `AlarmRepositoryTest` | JSON format incl. version 1 data, ordering, ids never reused, unreadable data kept, Direct Boot storage + migration |
 | `AppSettingsTest` | defaults, persistence, unknown stored values (incl. the keypad layout) |
 | `TimeFormatTest` | card/summary texts, week order per locale, countdowns |
 | `AlarmSchedulerTest` | AlarmManager scheduling, snooze, skip, rescheduling after reboot (missed alarms) / time change |
-| `TimerTest` | timers: add/start/pause/resume/+1 min/reset/delete, labels, independence, their alarms and notifications, ringing, reboots, moving 3.0's timer over |
+| `TimerTest` | timers: add/start/pause/resume/+1 min/reset/delete, labels, independence, their alarms and notifications, ringing, an alarm that comes early, unreadable data, reboots, moving 3.0's timer over |
 | `ui/TimerScreenTest`, `ui/LabelDialogTest` | Alarms/Timer tabs, the keypad (phone and calculator order) with a label, timer cards (Start/Pause/Resume/Reset/delete), adding a second timer, Time's up, the label dialog |
 | `StopwatchTest`, `ui/StopwatchScreenTest` | stopwatch: start/pause/resume/lap/reset, notification and its buttons, app restart, reboot and clock change, the Stopwatch tab |
 | `UpcomingAlarmTest` | "Upcoming alarm" notification: reminder two hours before, shown/hidden as alarms change or ring, Dismiss |
+| `OpenAppIntentTest` | the notifications' "open the app" intents don't replace each other |
 | `ReceiversTest` | alarm fired, Snooze/Dismiss actions, boot/update/time-change broadcasts |
-| `AlarmServiceTest` | ringing notification, sound fallback chain, vibration, auto-stop + missed-alarm/timer notification, a ring taken over by another |
+| `AlarmServiceTest` | ringing notification, sound fallback chain (incl. a sound that loads too slowly), audio focus, gradually louder, vibration, auto-stop + missed-alarm/timer notification, a ring taken over by another |
 | `AlarmHealthTest` | warning-banner checks (notifications, volume, Do Not Disturb) |
 | `ui/RotationTest` | rotating between tab bar (portrait) and rail (landscape) keeps typed text |
 | `RingActivityTest` | ring screen: Dismiss, Snooze, Back while ringing, closing when the alarm stops |

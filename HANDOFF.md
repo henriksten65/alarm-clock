@@ -1,6 +1,6 @@
 # Handoff — Android Alarm Clock app
 
-_Written 2026-11-20 at the end of a long session, last updated 2026-11-21 after version 2.4. Read this first, then `README.md`._
+_Written 2026-11-20, last updated 2026-11-28 (after 3.13: review fixes, not yet a version). Read this first, then `README.md`._
 
 ## 1. Goal
 
@@ -54,9 +54,16 @@ asks for features one at a time, tests them in the emulator, and then says
   Alarms); the app reopens on the last used tab (`AppSettings.lastTab`); 260 tests.
 - **Version 3.13** (`versionCode 29`), tagged `v3.13`: a ringing timer without a label shows its set time
   ("Time's up: 5:00 timer", notification "5:00 timer", "Missed timer: 5:00"; `Timer.displayName`); 262 tests.
+- **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
+  (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
+  URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a
+  5 s timeout per sound; Settings → Ringing → **Gradually louder** (`AppSettings.gradualVolume`, 10 % → 100 % in
+  30 s); `Timer.onDone` re-arms instead of ringing if > 1 s is left (logs a warning; see the early-ring report);
+  alarm/timer lists are read item by item and unreadable data is kept as `alarms_unreadable` /
+  `timers_unreadable`. 274 tests.
 - GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.13` (latest); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **231** (`./gradlew testDebugUnitTest`, ~15 s, JVM +
+  Since 2.5 there are automated tests (now **274**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Git history and tags:
@@ -76,26 +83,26 @@ asks for features one at a time, tests them in the emulator, and then says
   | `v2.2` | Ready for installing directly (no Play upload yet, user's choice): app id `io.github.henriksten65.alarmclock` (GitHub user `henriksten65`), release signing, R8 minify + resource shrinking, debug builds get `.debug` |
   | `v2.3` | "Skip next" for repeating alarms (`Alarm.skippedAt`); cards refresh every minute |
   | `v2.4` | Settings → **Appearance**: same as phone (default), light, dark |
+  | `v2.5` | **Automated tests** (147, `./gradlew testDebugUnitTest`); day buttons sized explicitly; keyboard focus requested inside the time dialog |
+  | `v2.6` | **Screens**: dialogs scroll and survive rotation, landscape top-bar "Add", tablet width cap, large-text wrapping, 48 dp day touch targets, screen-reader names on switch/delete |
+  | `v2.7` | **Translations**: Swedish, German, French, Spanish, Portuguese; per-app language on Android 13+; long button texts on cards wrap |
+  | `v2.8` | **Library upgrade**: AGP 9.5.1, Gradle 9.8.2, Kotlin 2.4.21, Compose BOM 2026.09.00, AndroidX, compileSdk 37 |
+  | `v2.9` | **targetSdk 37** (Android 16/17 behaviour changes checked: background audio, predictive back) |
+  | `v2.10` | **Upcoming alarm** notification from 2 h before (status-bar icon, Dismiss skips that ring) |
+  | `v3.0` | **Timer** tab (keypad entry, Pause/Resume/+1 min/Reset, countdown notification in the status bar, rings like an alarm) |
+  | `v3.1` | New alarm with Keyboard time entry opens on the typed-time dialog with the keypad up (`mkalarm.sh` no longer taps the time) |
   | `v3.2` | **Several timers with labels** (cards, + to add, tap label to rename, × to delete; one notification each); ring screen follows whatever rings now |
   | `v3.3` | **Missed notice on takeover**: when another alarm or timer rings while one rings, the stopped one gets "Missed alarm/timer … — Stopped ringing when a timer/another alarm went off"; a timer that rings until auto-stop gets "Missed timer" too. User decided: finished timers stay in the list; card text colour stays |
   | `v3.4` | **Maintenance**: lint warnings fixed (toUri, mipmap-anydpi, InlinedApi note); Gradle 9.9.2, AGP 9.5.2, lifecycle 2.11.1, Robolectric 4.18.1. Compose BOM kept (2026.11.01 needs compileSdk 37.1) |
   | `v3.5` | **Compose upgrade**: Compose BOM 2026.11.01, compileSdk 37.1 (`android-37.1` installed by the user); lint shows no warnings |
   | `v3.6` | **Stopwatch tab**: one stopwatch with Start/Lap/Pause/Resume/Reset, hundredths, laps (lap time + total, newest first), count-up notification with buttons; survives updates, clock changes and reboots |
-  | `v3.13` | A ringing **timer without a label shows its length** ("Time's up: 5:00 timer") |
-  | `v3.12` | All tabs equal: **Back** leaves the app from any tab; the app **reopens on the last used tab** |
-  | `v3.11` | **Edit timers** that aren't running (finished, reset or paused) |
-  | `v3.10` | Selection highlight on pre-filled keypad digits; "Skip next" can be hidden; sound preview ▶/■; settings gear on the Timer and Stopwatch tabs |
-  | `v3.9` | Bigger keys in the typed-time dialog (same as the Timer's); duplicated code consolidated (`Notifications.kt`, `ui/Layout.kt`) |
-  | `v3.8` | Keypad easter egg (secret; not in the release notes or README) |
   | `v3.7` | **Number keypad** setting (calculator layout by default, app keypad in the typed-time dialog); rotating keeps open dialogs and typed text |
-  | `v3.1` | New alarm with Keyboard time entry opens on the typed-time dialog with the keypad up (`mkalarm.sh` no longer taps the time) |
-  | `v3.0` | **Timer** tab (keypad entry, Pause/Resume/+1 min/Reset, countdown notification in the status bar, rings like an alarm) |
-  | `v2.10` | **Upcoming alarm** notification from 2 h before (status-bar icon, Dismiss skips that ring) |
-  | `v2.9` | **targetSdk 37** (Android 16/17 behaviour changes checked: background audio, predictive back) |
-  | `v2.8` | **Library upgrade**: AGP 9.5.1, Gradle 9.8.2, Kotlin 2.4.21, Compose BOM 2026.09.00, AndroidX, compileSdk 37 |
-  | `v2.7` | **Translations**: Swedish, German, French, Spanish, Portuguese; per-app language on Android 13+; long button texts on cards wrap |
-  | `v2.6` | **Screens**: dialogs scroll and survive rotation, landscape top-bar "Add", tablet width cap, large-text wrapping, 48 dp day touch targets, screen-reader names on switch/delete |
-  | `v2.5` | **Automated tests** (147, `./gradlew testDebugUnitTest`); day buttons sized explicitly; keyboard focus requested inside the time dialog |
+  | `v3.8` | Keypad easter egg (secret; not in the release notes or README) |
+  | `v3.9` | Bigger keys in the typed-time dialog (same as the Timer's); duplicated code consolidated (`Notifications.kt`, `ui/Layout.kt`) |
+  | `v3.10` | Selection highlight on pre-filled keypad digits; "Skip next" can be hidden; sound preview ▶/■; settings gear on the Timer and Stopwatch tabs |
+  | `v3.11` | **Edit timers** that aren't running (finished, reset or paused) |
+  | `v3.12` | All tabs equal: **Back** leaves the app from any tab; the app **reopens on the last used tab** |
+  | `v3.13` | A ringing **timer without a label shows its length** ("Time's up: 5:00 timer") |
 
 - **Emulator apps** (rebuilt 2026-11-22 after the emulator reset, see §8): `com.example.alarmclock`
   is the old debug build (**v1.0** code now) with the user's alarm. `io.github.henriksten65.alarmclock`
@@ -160,8 +167,8 @@ asks for features one at a time, tests them in the emulator, and then says
 |---|---|
 | `Alarm.kt` | Data class: `id, hour, minute, label, enabled, days` (bitmask, bit `d-1` per `Calendar` day; 0 = one-time), `snoozedUntil` (epoch ms, 0 = none), `soundUri` (null = sound from Settings), `skippedAt` (one skipped occurrence, epoch ms; only counts while it equals the next occurrence, so it lapses by itself). `nextTriggerMillis()`, `nextRingMillis()` (snooze-aware), JSON incl. migration from old `repeatDaily` |
 | `AlarmRepository.kt` | Alarms as JSON in SharedPreferences, exposed as `StateFlow`. `nextId()` uses a persisted counter (`last_id`), so ids are never reused |
-| `AppSettings.kt` | Settings `StateFlow`s: `timeEntryMode` (DIAL/KEYBOARD), `keyboard24Hour`, `alarmSoundUri`, `snoozeMinutes`, `autoStopMinutes`, `vibrate`, `themeMode` (SYSTEM/LIGHT/DARK) |
-| `Storage.kt` | `deviceProtectedPrefs()`: device-protected storage for Direct Boot, plus a one-time move from normal storage |
+| `AppSettings.kt` | Settings `StateFlow`s: `timeEntryMode` (DIAL/KEYBOARD), `keyboard24Hour`, `alarmSoundUri`, `snoozeMinutes`, `autoStopMinutes`, `vibrate`, `gradualVolume`, `showSkipNext`, `keypadLayout` (CALCULATOR/PHONE), `themeMode` (SYSTEM/LIGHT/DARK); plain `lastTab` |
+| `Storage.kt` | `deviceProtectedPrefs()`: device-protected storage for Direct Boot, plus a one-time move from normal storage; `parseJsonList` (item by item) and `keepUnreadable` (`<key>_unreadable` copy) |
 | `Timer.kt` | The timers (`Timer` object + `TimerState` list as JSON in device-protected prefs `timer`, key `timers`; `last_id` (ids never reused), `duration` = last keypad time). Each: `setExactAndAllowWhileIdle(ELAPSED_REALTIME_WAKEUP)` → `TimerReceiver` `TIMER_DONE` (extra `EXTRA_TIMER_ID`, data `timer://id` keeps PendingIntents apart) → `AlarmService` with id `Timer.ringId(id)` = −1000 − id (`timerIdOf` maps back), so it rings like an alarm. Ongoing countdown notification per timer (id 3000 + timer id, channel `timer`). Finished/reset timers stay IDLE in the list. `restore()` from `BootReceiver` (boot/update/time change): same boot → elapsed time; new boot (`Settings.Global.BOOT_COUNT`) → wall clock, rings if < auto-stop late. 3.0's single timer (flat prefs keys) is moved to timer 1 on first load |
 | `TimerReceiver.kt` | Timer done + notification actions (Pause/Resume/+1 min/Reset), per timer id |
 | `ui/MainScreen.kt` | Alarms / Timer tabs: `NavigationBar`, or `NavigationRail` below 480 dp height; Back leaves the app from every tab (since 3.12; before, Back on Timer/Stopwatch → Alarms); the app reopens on the last tab (`AppSettings.lastTab`). `MainActivity` keeps the tab (saved state; `EXTRA_TAB` from the timer notification) |
@@ -169,7 +176,7 @@ asks for features one at a time, tests them in the emulator, and then says
 | `UpcomingAlarm.kt` | "Upcoming alarm" notification 2 h before: a second AlarmManager alarm (`setExactAndAllowWhileIdle`, action `UPCOMING`) per alarm, kept in step by `AlarmScheduler.schedule`/`cancel`; posted right away if the alarm is < 2 h away; hidden when it rings; Dismiss → `AlarmScheduler.dismissUpcoming` |
 | `AlarmScheduler.kt` | `setAlarmClock` scheduling, cancel, `rescheduleAll(catchUpMissed)`, `snooze`, `cancelSnooze`, `stopRinging`. Remembers each alarm's due time (`due_times` prefs) to find alarms missed while the phone was off |
 | `AlarmReceiver.kt` | Alarm fired: clears the snooze, reschedules repeating alarms / disables one-time alarms, starts the service. Also handles Snooze/Dismiss actions |
-| `AlarmService.kt` | Foreground service (`systemExempted` on 14+, mediaPlayback before): sound fallback chain, vibration, ringing notification with full-screen intent, 10-min auto-stop, **missed-alarm notification**, `ringingAlarmId` StateFlow, notification channels (`ringing_alarms`, `missed_alarms`) |
+| `AlarmService.kt` | Foreground service (`systemExempted` on 14+, mediaPlayback before): transient audio focus, sound fallback chain (`prepareAsync`, next sound on error or after `PREPARE_TIMEOUT_MILLIS`), optional volume ramp, vibration, ringing notification with full-screen intent, 10-min auto-stop, **missed-alarm notification**, `ringingAlarmId` StateFlow, notification channels (`ringing_alarms`, `missed_alarms`) |
 | `AlarmSound.kt` | Sound picker intent, display name, `accept` (persist read access), `releaseUnused` (at app start) |
 | `AlarmHealth.kt` | Checks + settings intents behind the warning banners |
 | `BootReceiver.kt` | `LOCKED_BOOT_COMPLETED`, `BOOT_COMPLETED`, package replaced, time/timezone change, exact-alarm permission change → `rescheduleAll` |
@@ -314,7 +321,7 @@ Tools used:
 
 ### Automated tests (added for 2.5)
 
-- `app/src/test/`: plain JVM tests plus Robolectric 4.16 (`robolectric.properties`: sdk 35) and
+- `app/src/test/`: plain JVM tests plus Robolectric 4.18.1 (`robolectric.properties`: sdk 35) and
   Compose UI tests (`createComposeRule`). They run on JDK 25 (warnings about `System::load` are harmless).
 - `TestSupport.resetAppState()` clears the singletons (`AlarmRepository`/`AppSettings` instance,
   `AlarmService._ringingAlarmId`) by reflection before each test; tests fix the zone to Europe/Berlin.
@@ -329,7 +336,9 @@ Tools used:
   rotation is tested only on the emulator (plus an `AlarmSaver` round-trip test). (5) Robolectric's
   text measuring differs from a phone's: it did not reproduce the squeezed German button, so that
   is checked on the emulator only. (6) A crash or hang in one Compose test can make later ones in the same
-  JVM hang; when that happens, run classes one by one (`--tests …`) to find the culprit.
+  JVM hang; when that happens, run classes one by one (`--tests …`) to find the culprit. (7) The sound is prepared asynchronously: `AlarmServiceTest.start` idles the main
+  looper. With the 1 s fake sound looping, `idleFor` over many seconds hangs; give such tests a long `MediaInfo`.
+  (8) `Timer.onDone` ignores early alarms, so tests let the time pass with `TestSupport.timerDone(id)`.
 
 ## 8. Open questions / unresolved issues
 
@@ -354,9 +363,10 @@ Tools used:
   Also cosmetic: the heads-up notification overlaps the top of the ring screen.
 - **Appearance is Compose-only:** the window background before Compose draws, and all
   notifications (incl. the heads-up alarm), still follow the phone's theme. Not noticeable so far.
-- Remaining lint (harmless): `UseKtx` (`Uri.parse` in `AlarmService`, `AlarmSound`),
-  `InlinedApi` (a constant in `BootReceiver`), `ObsoleteSdkInt` (`mipmap-anydpi-v26` could be
-  `mipmap-anydpi`), plus the version-upgrade warnings.
+- Lint is clean (since 3.5; checked again 2026-11-28).
+- Not checked on the emulator: the volume ramp itself (Android's `dumpsys audio` doesn't show a player's own
+  volume; the unit test covers it), the DST fix (unit tests) and the notification-intent fix (the emulator's
+  debug build has no alarm with id 1 or 2; unit test).
 
 ## 9. Immediate next step
 
@@ -370,7 +380,7 @@ when asked (§3).
 
 ## 10. Key artifacts
 
-- Repo: `/mnt/data2/dev/Claude/alarm` (branch `main`, tags `v1.0`–`v1.3`, `v2.0`–`v2.4`),
+- Repo: `/mnt/data2/dev/Claude/alarm` (branch `main`, tags `v1.0`–`v1.3`, `v2.0`–`v2.10`, `v3.0`–`v3.13`),
   pushed to `github.com/henriksten65/alarm-clock`
 - `README.md`: user-facing feature list, layout, permissions (kept up to date with each change)
 - `HANDOFF.md`: this file
