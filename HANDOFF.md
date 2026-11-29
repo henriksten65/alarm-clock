@@ -360,7 +360,7 @@ Tools used:
 
 ### Automated tests (added for 2.5)
 
-- `app/src/test/`: plain JVM tests plus Robolectric 4.18.1 (`robolectric.properties`: sdk 35) and
+- `app/src/test/`: plain JVM tests plus Robolectric 4.18.1 (`robolectric.properties`: sdk 36, since 3.17) and
   Compose UI tests (`createComposeRule`). They run on JDK 25 (warnings about `System::load` are harmless).
 - `TestSupport.resetAppState()` clears the singletons (`AlarmRepository`/`AppSettings` instance,
   `AlarmService._ringingAlarmId`) by reflection before each test; tests fix the zone to Europe/Berlin.

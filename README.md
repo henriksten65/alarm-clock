@@ -247,7 +247,7 @@ JVM in about 15 seconds — no device or emulator needed. Report: `app/build/rep
 | `TranslationsTest` | every language has every string with the same placeholders and plural forms; all strings format at runtime |
 | `ui/ScreenSizesTest` | landscape, small phone, tablet and large-text layouts, touch-target sizes, screen-reader labels |
 
-The Android parts run on [Robolectric](https://robolectric.org/) (a simulated Android 15). Not covered:
+The Android parts run on [Robolectric](https://robolectric.org/) (a simulated Android 16). Not covered:
 real sound output, the lock screen, real reboots and Direct Boot, and rotating the phone with a dialog
 open — check those on a device.
 
