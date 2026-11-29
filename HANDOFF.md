@@ -88,8 +88,8 @@ asks for features one at a time, tests them in the emulator, and then says
   call`). `AlarmService.ring()` starts ringing for alarms and timers and posts "Missed … Couldn't ring" when Android
   refuses (`AlarmService.startService` is the test hook). `deviceProtectedPrefs` moves old files once per process.
   `readJsonList` / `writeJsonList` in Storage.kt. `ui/TimerScreen.kt` split into `TimerCards.kt`, `TimerEntry.kt`.
-  A new alarm has id 0 until saved. `BootReceiver` renames notification channels on `LOCALE_CHANGED` (unit test only:
-  no shell command changes the system language). Ring screen: "Rings again at 06:25" under Snooze. Upcoming alarm
+  A new alarm has id 0 until saved. `BootReceiver` renames notification channels on `LOCALE_CHANGED` (checked on the
+  Android 12 emulator through Settings → Languages). Ring screen: "Rings again at 06:25" under Snooze. Upcoming alarm
   after midnight: "tomorrow 00:15". Idea 3 (PendingIntent collisions) needed no change: every one differs by
   component, action, data or request code. Idea 5 saved far less than estimated (about 4 lines per store); the
   object vs getInstance singletons were left as they are.
@@ -122,6 +122,11 @@ asks for features one at a time, tests them in the emulator, and then says
   delete them. Lock screen: swipe; alarm volume 6/7. `test_tone.wav` is no longer on the emulator.
   **Start it with a cold boot (`emulator -avd Medium_Phone_API_37.0 -no-snapshot-load`)**: its only
   snapshot is from 2026-11-18 and a quick boot resets the storage to that day.
+- **Android 12 emulator:** AVD `Android12_API31` (Pixel 5, API 31 Google APIs x86_64, test data only), started
+  with `emulator -avd Android12_API31 -no-snapshot-load -port 5556` next to the other one. `avdmanager`
+  (cmdline-tools in the SDK since 2026-11-29) writes new AVDs to `~/.config/.android/avd`; the emulator reads
+  `~/.android/avd`, so move them (and fix `path=` in the .ini). With two emulators, set
+  `ANDROID_SERIAL=emulator-5556` for adb, `ui.py` and `smoke.sh`.
 
 ## 3. Build & run (environment specifics)
 
@@ -377,12 +382,13 @@ Tools used:
 - Not checked on the emulator: the volume ramp itself (Android's `dumpsys audio` doesn't show a player's own
   volume; the unit test covers it), the DST fix (unit tests) and the notification-intent fix (the emulator's
   debug build has no alarm with id 1 or 2; unit test).
-- **Android 12 emulator (idea 9 of round 4) not done:** downloading the SDK command-line tools and an API 31
-  image was blocked by Claude Code's permission check on 2026-11-29. The user can install it
-  (Android Studio → SDK Manager → Android 12 system image) and then check the "Couldn't ring" path there.
-- Not checked on a device: the Android 12 timer fix (the only system image is API 37, where
-  `USE_EXACT_ALARM` can't be revoked; unit test only). The emulator check of the DST card fix only shows
-  no regression (it isn't the spring-forward day; unit test).
+- **Checked on Android 12 (2026-11-29, AVD `Android12_API31`, Google APIs image):** with
+  `appops set <pkg> SCHEDULE_EXACT_ALARM deny` and the app in the background, a 15 s timer's inexact alarm
+  fired, Android refused the foreground service (`ForegroundServiceStartNotAllowedException` in logcat), and the
+  app posted "Missed timer: 0:15 — Couldn't ring: alarms & reminders aren't allowed for this app"; no crash.
+  Moving Svenska above English in Settings → Languages renamed all channels ("Ringande alarm", "Missade alarm",
+  "Kommande alarm", "Stoppur") without opening the app, and back again. `smoke.sh` passes there too.
+  The emulator check of the DST card fix only shows no regression (it isn't the spring-forward day; unit test).
 - On the emulator, Gradle installs the **debug** build as `io.github.henriksten65.alarmclock.debug`
   (launcher name "Alarm Clock Debug"); `io.github.henriksten65.alarmclock` is the older release APK. Test the
   debug one: `am start -n io.github.henriksten65.alarmclock.debug/io.github.henriksten65.alarmclock.MainActivity`.
