@@ -95,6 +95,7 @@
     <string name="play_sound">Ton abspielen</string>
     <string name="stop_sound">Ton stoppen</string>
     <string name="cant_play_sound">Dieser Ton kann nicht abgespielt werden</string>
+    <string name="sound_not_kept">Diese Datei kann nicht als Ton verwendet werden: Die App dürfte sie nicht dauerhaft lesen</string>
     <string name="appearance">Darstellung</string>
     <string name="theme_system">Wie das Telefon</string>
     <string name="theme_light">Hell</string>

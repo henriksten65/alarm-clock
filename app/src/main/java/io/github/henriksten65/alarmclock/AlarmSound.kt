@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.net.toUri
 
 /** Helpers for the alarm sound setting. */
@@ -51,27 +52,35 @@ object AlarmSound {
                 currentUri?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI,
             )
 
+    /** A newly picked sound, ready to store: [uri] is null for the phone's default alarm sound. */
+    class Picked(val uri: String?)
+
     /**
-     * Prepares a newly picked sound for storing and returns the string to store (null for the
-     * phone's default alarm sound). Audio files picked with the document picker keep a
-     * persistable read permission so the alarm can still play them after a reboot.
+     * Prepares a newly picked sound for storing. Audio files picked with the document picker keep a
+     * persistable read permission so the alarm can still play them after a reboot. Returns null
+     * (and shows why) when the file's app doesn't allow that: the alarm would lose the file later.
      */
-    fun accept(context: Context, uri: Uri?): String? {
+    fun accept(context: Context, uri: Uri?): Picked? {
         if (uri != null && DocumentsContract.isDocumentUri(context, uri)) {
-            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (e: SecurityException) {
+                Toast.makeText(context, R.string.sound_not_kept, Toast.LENGTH_LONG).show()
+                return null
+            }
         }
         // Picking "Default" in the system picker means: follow the phone's default alarm sound.
-        return uri?.takeIf { it != Settings.System.DEFAULT_ALARM_ALERT_URI }?.toString()
+        return Picked(uri?.takeIf { it != Settings.System.DEFAULT_ALARM_ALERT_URI }?.toString())
     }
 
     /** Stores a newly chosen sound in the settings (the sound for alarms without their own). */
     fun choose(context: Context, settings: AppSettings, uri: Uri?) {
-        settings.setAlarmSoundUri(accept(context, uri))
+        accept(context, uri)?.let { settings.setAlarmSoundUri(it.uri) }
     }
 
     /** Stores a newly chosen timer sound (null: the same as the alarm sound). */
     fun chooseForTimers(context: Context, settings: AppSettings, uri: Uri?) {
-        settings.setTimerSoundUri(accept(context, uri))
+        accept(context, uri)?.let { settings.setTimerSoundUri(it.uri) }
     }
 
     /**

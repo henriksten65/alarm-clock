@@ -145,7 +145,7 @@ private fun AlarmSoundChooser(soundUri: String?, defaultSoundUri: String?, onCha
             resources.getString(R.string.sound_default, AlarmSound.title(context, defaultSoundUri))
         }
     }
-    val pickers = rememberSoundPickers { uri -> uri?.let { onChange(AlarmSound.accept(context, it)) } }
+    val pickers = rememberSoundPickers { uri -> uri?.let { AlarmSound.accept(context, it)?.let { picked -> onChange(picked.uri) } } }
 
     Column {
         Text(stringResource(R.string.sound), style = MaterialTheme.typography.titleSmall)

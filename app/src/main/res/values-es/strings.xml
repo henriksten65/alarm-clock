@@ -97,6 +97,7 @@
     <string name="play_sound">Reproducir sonido</string>
     <string name="stop_sound">Detener sonido</string>
     <string name="cant_play_sound">No se puede reproducir este sonido</string>
+    <string name="sound_not_kept">Este archivo no se puede usar como sonido: la app no podría seguir leyéndolo</string>
     <string name="appearance">Apariencia</string>
     <string name="theme_system">Igual que el teléfono</string>
     <string name="theme_light">Claro</string>

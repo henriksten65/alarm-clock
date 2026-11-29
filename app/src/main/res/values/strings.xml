@@ -94,6 +94,7 @@
     <string name="play_sound">Play sound</string>
     <string name="stop_sound">Stop sound</string>
     <string name="cant_play_sound">Can\'t play this sound</string>
+    <string name="sound_not_kept">This file can\'t be used as a sound: the app wouldn\'t be allowed to keep reading it</string>
     <string name="appearance">Appearance</string>
     <string name="theme_system">Same as phone</string>
     <string name="theme_light">Light</string>

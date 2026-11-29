@@ -97,6 +97,7 @@
     <string name="play_sound">Écouter le son</string>
     <string name="stop_sound">Arrêter le son</string>
     <string name="cant_play_sound">Impossible de lire ce son</string>
+    <string name="sound_not_kept">Ce fichier ne peut pas servir de sonnerie : l\'appli ne pourrait pas continuer à le lire</string>
     <string name="appearance">Apparence</string>
     <string name="theme_system">Comme le téléphone</string>
     <string name="theme_light">Clair</string>

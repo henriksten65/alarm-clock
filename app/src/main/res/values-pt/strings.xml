@@ -97,6 +97,7 @@
     <string name="play_sound">Tocar som</string>
     <string name="stop_sound">Parar som</string>
     <string name="cant_play_sound">Não é possível tocar este som</string>
+    <string name="sound_not_kept">Este arquivo não pode ser usado como som: o app não poderia continuar lendo-o</string>
     <string name="appearance">Aparência</string>
     <string name="theme_system">Igual ao telefone</string>
     <string name="theme_light">Claro</string>
