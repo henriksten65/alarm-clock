@@ -1,4 +1,4 @@
-# Runs the unit tests and lint on every push and pull request.
+# Runs the unit tests and lint, and builds the release APK, on every push and pull request.
 name: CI
 
 on:
@@ -45,6 +45,10 @@ jobs:
 
       - name: Unit tests and lint
         run: ./gradlew testDebugUnitTest lintDebug
+
+      # R8 shrinking only runs for the release build; without keystore.properties it's built unsigned.
+      - name: Release build
+        run: ./gradlew assembleRelease
 
       - name: Keep the reports
         if: always()
