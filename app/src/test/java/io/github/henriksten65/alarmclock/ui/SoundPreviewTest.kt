@@ -60,6 +60,20 @@ class SoundPreviewTest {
     }
 
     @Test
+    fun otherAudioPausesWhileThePreviewPlays() {
+        playable(song)
+        val audio = shadowOf(context.getSystemService(android.media.AudioManager::class.java))
+        compose.setContent { SoundPreviewButton(song.toString()) }
+        compose.onNodeWithContentDescription("Play sound").performClick()
+        idle(100)
+        val request = audio.lastAudioFocusRequest.audioFocusRequest
+        assertEquals(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, request.focusGain)
+        compose.onNodeWithContentDescription("Stop sound").performClick()
+        idle(100)
+        assertEquals(request, audio.lastAbandonedAudioFocusRequest)
+    }
+
+    @Test
     fun stopsByItselfAfter15Seconds() {
         playable(song)
         val player = SoundPreviewPlayer(context, onStopped = {}, onError = {})

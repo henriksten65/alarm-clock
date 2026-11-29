@@ -1,6 +1,8 @@
 package io.github.henriksten65.alarmclock.ui
 
 import android.content.Context
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Handler
@@ -63,12 +65,19 @@ internal class SoundPreviewPlayer(
 ) {
     private var player: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
+    private val audio = context.getSystemService(AudioManager::class.java)
+    /** Music or a podcast pauses while the preview plays, as it will for the alarm. */
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        .setAudioAttributes(AlarmSound.audioAttributes)
+        .setOnAudioFocusChangeListener({ change -> if (change < 0 && player != null) { stop(); onStopped() } }, handler)
+        .build()
     private val timeout = Runnable { stop(); onStopped() }
 
     val isPlaying: Boolean get() = player != null
 
     fun play(uri: Uri) {
         stop()
+        audio.requestAudioFocus(focus)
         val mediaPlayer = MediaPlayer()
         player = mediaPlayer
         try {
@@ -92,6 +101,7 @@ internal class SoundPreviewPlayer(
     fun stop() {
         handler.removeCallbacks(timeout)
         player?.let { runCatching { it.stop() }; it.release() }
+        if (player != null) audio.abandonAudioFocusRequest(focus)
         player = null
     }
 }
