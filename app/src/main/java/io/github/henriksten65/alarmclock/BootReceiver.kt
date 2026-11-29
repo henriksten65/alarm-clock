@@ -14,7 +14,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_LOCALE_CHANGED) {
             // Channel names are shown in the phone's settings: rename them in the new language.
-            AlarmService.createNotificationChannel(context)
+            createNotificationChannels(context)
             return
         }
         if (intent.action !in HANDLED_ACTIONS) return

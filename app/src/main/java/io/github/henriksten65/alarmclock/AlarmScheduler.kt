@@ -72,7 +72,7 @@ object AlarmScheduler {
                 // Rings right away (AlarmManager fires a time in the past immediately).
                 due != null && due <= now && now - due < ringLateWindow -> schedule(context, alarm, now)
                 due != null && due <= now -> {
-                    AlarmService.notifyMissed(context, alarm, context.getString(R.string.missed_phone_off))
+                    MissedNotice.alarm(context, alarm, context.getString(R.string.missed_phone_off))
                     if (alarm.repeats) {
                         resumeSchedule(context, alarm)
                     } else {

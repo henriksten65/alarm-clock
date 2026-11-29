@@ -48,7 +48,7 @@ class AlarmHealthTest {
 
     @Test
     fun notificationsBlocked() {
-        AlarmService.createNotificationChannel(context)
+        createNotificationChannels(context)
         assertFalse(AlarmHealth.notificationsBlocked(context))
 
         shadowOf(notificationManager).setNotificationsEnabled(false)

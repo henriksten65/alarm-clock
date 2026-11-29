@@ -18,9 +18,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import android.util.Log
@@ -67,7 +65,7 @@ class AlarmService : Service() {
         // they missed that one (each of the timers, if several rang).
         previous?.takeIf { it != ringing && !joins }?.let {
             val why = if (ringing is Ringing.Timer) R.string.missed_replaced_by_timer else R.string.missed_replaced_by_alarm
-            ringingTogether().forEach { replaced -> notifyMissedRing(this, replaced, getString(why)) }
+            ringingTogether().forEach { replaced -> MissedNotice.ring(this, replaced, getString(why)) }
             // Play the new alarm's own sound, at full volume: the user is already being woken.
             sound.stop()
             takingOver = true
@@ -84,7 +82,7 @@ class AlarmService : Service() {
         }
         _ringing.value = ringing
 
-        createNotificationChannel(this)
+        createNotificationChannels(this)
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
@@ -117,7 +115,7 @@ class AlarmService : Service() {
         handler.removeCallbacks(autoStop)
         if (timedOut) {
             val why = resources.getQuantityString(R.plurals.missed_alarm_text, autoStopMinutes, autoStopMinutes)
-            ringingTogether().forEach { notifyMissedRing(this, it, why) }
+            ringingTogether().forEach { MissedNotice.ring(this, it, why) }
         }
         sound.release()
         RingWakeLock.release()
@@ -264,7 +262,7 @@ class AlarmService : Service() {
                 )
             } catch (e: IllegalStateException) {
                 Log.w("AlarmService", "Can't ring $ringing", e)
-                notifyMissedRing(context, ringing, context.getString(R.string.missed_no_exact_alarms))
+                MissedNotice.ring(context, ringing, context.getString(R.string.missed_no_exact_alarms))
                 RingWakeLock.release()
             }
         }
@@ -277,69 +275,6 @@ class AlarmService : Service() {
             ContextCompat.startForegroundService(context, intent)
         }
 
-        /** A "Missed …" notification for [ringing], with [text] saying why. */
-        fun notifyMissedRing(context: Context, ringing: Ringing, text: String) {
-            when (ringing) {
-                is Ringing.Alarm -> AlarmRepository.getInstance(context).get(ringing.alarmId)?.let { notifyMissed(context, it, text) }
-                is Ringing.Timer -> {
-                    val timerId = ringing.timerId
-                    // "Missed timer: Eggs", or by its set time: "Missed timer: 5:00".
-                    val timer = Timer.get(context, timerId)
-                    val title = when {
-                        timer == null -> context.getString(R.string.missed_timer_unnamed)
-                        else -> context.getString(R.string.missed_timer, timer.label.ifBlank { formatDuration(timer.durationMillis) })
-                    }
-                    postMissed(context, NotificationTag.MISSED_TIMER, timerId, R.drawable.ic_timer, title, text)
-                }
-            }
-        }
-
-        /** "Missed alarm: 06:15 · Work" with [text] saying why. */
-        fun notifyMissed(context: Context, alarm: Alarm, text: String) {
-            val what = joinNonBlank(formatTime(context, alarm.hour, alarm.minute), alarm.label)
-            postMissed(context, NotificationTag.MISSED_ALARM, alarm.id, R.drawable.ic_alarm, context.getString(R.string.missed_alarm, what), text)
-        }
-
-        /** "Alarm sound not found": see [AlarmSound.resetUnreadable]. */
-        fun notifySoundsReset(context: Context) {
-            postMissed(
-                context, NotificationTag.SOUND_RESET, 0, R.drawable.ic_alarm,
-                context.getString(R.string.sound_reset_title), context.getString(R.string.sound_reset_text),
-            )
-        }
-
-        private fun postMissed(context: Context, tag: String, id: Int, icon: Int, title: String, text: String) {
-            createNotificationChannel(context)
-            val notification = NotificationCompat.Builder(context, MISSED_CHANNEL_ID)
-                .setSmallIcon(icon)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setWhen(System.currentTimeMillis())
-                .setShowWhen(true)
-                .setContentIntent(openAppIntent(context))
-                .setAutoCancel(true)
-                .build()
-            notifyIfAllowed(context, tag, id, notification)
-        }
-
-        /** Creates the notification channels (safe to call repeatedly). */
-        fun createNotificationChannel(context: Context) {
-            val ringing = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
-                .setName(context.getString(R.string.channel_name))
-                .setSound(null, null) // The service plays the sound itself.
-                .setVibrationEnabled(false)
-                .build()
-            val missed = NotificationChannelCompat.Builder(MISSED_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                .setName(context.getString(R.string.missed_channel_name))
-                .build()
-            NotificationManagerCompat.from(context).createNotificationChannelsCompat(listOf(ringing, missed))
-            UpcomingAlarm.createNotificationChannel(context)
-            Timer.createNotificationChannel(context)
-            Stopwatch.createNotificationChannel(context)
-        }
-
-        private const val MISSED_CHANNEL_ID = "missed_alarms"
         /** The ringing notification's number (the foreground service's; untagged). */
         const val NOTIFICATION_ID = 1
 

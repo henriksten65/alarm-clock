@@ -237,7 +237,7 @@ object Timer {
                     val overdue = SystemClock.elapsedRealtime() - state.endElapsed
                     val ringLateWindow = AppSettings.getInstance(context).autoStopMinutes.value * 60_000L
                     if (overdue >= ringLateWindow) {
-                        AlarmService.notifyMissedRing(context, Ringing.Timer(state.id), context.getString(R.string.missed_timer_lost))
+                        MissedNotice.ring(context, Ringing.Timer(state.id), context.getString(R.string.missed_timer_lost))
                         reset(context, state.id)
                     } else {
                         run(context, state, state.remaining())

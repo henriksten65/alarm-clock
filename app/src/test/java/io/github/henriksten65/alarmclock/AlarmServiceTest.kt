@@ -110,7 +110,7 @@ class AlarmServiceTest {
 
     @Test
     fun ringingChannelIsSilentSoTheServicePlaysTheSound() {
-        AlarmService.createNotificationChannel(context)
+        createNotificationChannels(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         val ringing = manager.getNotificationChannel(AlarmService.CHANNEL_ID)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, ringing.importance)

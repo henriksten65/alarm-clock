@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         // Created up front so the app can tell if the user has blocked it.
-        AlarmService.createNotificationChannel(this)
+        createNotificationChannels(this)
 
         // Needed on Android 13+ for the ringing notification / full-screen alarm.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

@@ -110,7 +110,7 @@ object AlarmSound {
             repository.upsert(it.copy(soundUri = null))
             changed++
         }
-        if (changed > 0) AlarmService.notifySoundsReset(context)
+        if (changed > 0) MissedNotice.soundsReset(context)
         return changed
     }
 

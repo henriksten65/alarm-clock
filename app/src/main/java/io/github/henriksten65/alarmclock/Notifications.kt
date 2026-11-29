@@ -27,6 +27,25 @@ internal object NotificationTag {
     const val SOUND_RESET = "sound_reset"
 }
 
+/**
+ * Creates all the app's notification channels (safe to call repeatedly; also renames them after
+ * a language change).
+ */
+fun createNotificationChannels(context: Context) {
+    val ringing = NotificationChannelCompat.Builder(AlarmService.CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
+        .setName(context.getString(R.string.channel_name))
+        .setSound(null, null) // The service plays the sound itself.
+        .setVibrationEnabled(false)
+        .build()
+    val missed = NotificationChannelCompat.Builder(MissedNotice.CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+        .setName(context.getString(R.string.missed_channel_name))
+        .build()
+    NotificationManagerCompat.from(context).createNotificationChannelsCompat(listOf(ringing, missed))
+    UpcomingAlarm.createNotificationChannel(context)
+    Timer.createNotificationChannel(context)
+    Stopwatch.createNotificationChannel(context)
+}
+
 /** Posts [notification]; does nothing when notifications are off (the app already shows a banner about that). */
 internal fun notifyIfAllowed(context: Context, tag: String, id: Int, notification: Notification) {
     try {
