@@ -103,9 +103,20 @@ asks for features one at a time, tests them in the emulator, and then says
   `warningsAsErrors` (version checks off); CI checks the wrapper and caches the Robolectric jars;
   `tools/emulator/smoke.sh`; `CHANGELOG.md`. The "after midnight" Upcoming test no longer depends on the time of
   day (Robolectric doesn't move the wall clock; it uses a zone where it's 23:30). 313 tests.
+- **Fifth review round (2026-11-29, after 3.14; not released):** stale notification taps ignored (`AlarmReceiver`
+  checks `AlarmService.ringing`); the alarm list re-reads the time on `TIME_SET`/`TIMEZONE_CHANGED`;
+  `OlderAndroidTest` (`@Config(sdk = [...])`; Robolectric's `setAlarmClock` doesn't throw without exact alarms,
+  so that refusal is only checked on the Android 12 emulator); `Ringing` sealed type (`Ringing.Alarm` /
+  `Ringing.Timer`, `.code` in Intents); sound split into `AlarmPlayer`; timers ringing together
+  (`AlarmService.ringingTimers`, joined names, +1 min restarts all; resetting or deleting one of them stops all,
+  as before); `AppSettings.timerSoundUri` (null = alarm sound; picker titled "Timer sound"; the Pixel picker
+  ignores "no Default entry"); `Alarm.snoozeMinutes` (JSON "snooze", null = settings); CI `smoke` job
+  (android-emulator-runner, API 34, only `pull_request` / `workflow_dispatch`; **not yet run**: it can only run on
+  GitHub). Checked on the Android 17 emulator: two timers ringing together, +1 min, the Timer sound picker, the
+  snooze menu, smoke test. 332 tests.
 - GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.14` (latest); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **313**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **332**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Version history: **`CHANGELOG.md`** (moved out of this file 2026-11-29). The 3.8 keypad easter egg is left

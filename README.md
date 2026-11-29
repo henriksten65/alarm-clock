@@ -8,7 +8,8 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
 - List of alarms, sorted by time, with an on/off switch and delete button (**Undo** for 15 s after deleting)
 - Add / edit an alarm: time, optional label, the weekdays it repeats on (none = rings once;
   the list shows "Every day", "Weekdays", "Weekends" or e.g. "Mon, Wed, Fri"), and its **sound**:
-  "Default" (the sound from Settings), one of the phone's alarm sounds, or any audio file
+  "Default" (the sound from Settings), one of the phone's alarm sounds, or any audio file, and its
+  **snooze length** ("Default (10 min)" from Settings, or its own)
 - Settings (gear icon): choose how the time is entered — **Clock dial** (Material 3 time picker)
   or **Keyboard**, where you type the digits on the number keypad (`630` → 6:30, `1845` → 18:45,
   with an AM/PM switch on 12-hour phones); a new alarm then opens straight on the typed time with the
@@ -24,6 +25,8 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   alarm uses any more is given back when the app starts. A ▶/■ button next to the sound (here and
   in the alarm's edit dialog) plays it on the alarm volume for up to 15 s; it stops when the sound
   changes, the dialog closes or the app leaves the screen, and says so if the sound can't be played
+- Settings → **Timer sound**: "Same as the alarm sound" (default), or a phone sound or audio file of its own
+  for timers; **Use alarm sound** goes back
 - Settings → **Ringing**: snooze length and "Stop ringing after" (1, 5, 10, 15, 20 or 30 min;
   default 10), **Vibrate** on/off and **Gradually louder** (starts at 10% and reaches the alarm volume
   after 30 seconds; on by default) and **Hold to dismiss** (Dismiss on the ring screen must be held
@@ -47,7 +50,7 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   If Android stops the ringing service, it starts again with the same alarm
 - Rings stop automatically after the "Stop ringing after" time, followed by a "Missed alarm: 06:15 · Label"
   (or "Missed timer: Label") notification
-- If another alarm or timer goes off while one rings, the newer one takes over, and the one it stopped
+- If another alarm or timer goes off while one rings (except timers, which ring together), the newer one takes over, and the one it stopped
   gets a "Missed alarm" / "Missed timer" notification ("Stopped ringing when a timer went off");
   the newer one plays its own sound, at full volume
 - One-time alarms switch themselves off after ringing; repeating alarms reschedule for the next selected day
@@ -78,9 +81,10 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   screen with its time and label, and **Save** (a paused timer is reset to the new time). While a timer runs, the status
   bar shows a timer icon and a live countdown notification per timer ("Eggs", or "Eggs paused ·
   4:32") with the same buttons. When one ends it rings like an alarm (sound, vibration, ring screen
-  over the lock screen: "Time's up: Eggs", or "Time's up: 5:00 timer" without a label) with **Stop** and **+1 min**; if another timer or alarm
-  ends while one rings, the newer one takes over the sound and the ring screen (the stopped one gets a
-  "Missed" notification). Timers keep running
+  over the lock screen: "Time's up: Eggs", or "Time's up: 5:00 timer" without a label) with **Stop** and **+1 min**.
+  Timers that end while another timer rings **ring together** ("Time's up: Eggs, Tea"): one Stop stops them all,
+  +1 min starts each again with a minute. An alarm going off while a timer rings takes over (each stopped
+  timer gets a "Missed" notification). Timers keep running
   through app updates, clock changes and reboots (a timer that ended while the phone was off rings
   if it's only a little late)
 - **Stopwatch** tab (one stopwatch): **Start**, then **Lap** and **Pause**; when paused, **Resume** and
@@ -176,7 +180,9 @@ app/src/main/java/io/github/henriksten65/alarmclock/
   StopwatchReceiver.kt  stopwatch notification buttons (Pause/Resume/Lap/Reset)
   UpcomingAlarm.kt    "Upcoming alarm" notification two hours before (own AlarmManager reminder)
   AlarmReceiver.kt    fires when an alarm goes off; handles Snooze/Dismiss actions
-  AlarmService.kt     foreground service: sound, vibration, ringing notification; ring() starts it for alarms and timers
+  AlarmService.kt     foreground service: vibration, ringing notification, timers ringing together; ring() starts it
+  AlarmPlayer.kt      the ringing sound: fallback chain, gradually louder, audio focus
+  Ringing.kt          what rings: Ringing.Alarm(id) or Ringing.Timer(id) (one number in Intents)
   BootReceiver.kt     reschedules alarms after reboot / time changes (restoreSchedules, also at app start); renames notification channels on a language change
   RingActivity.kt     full-screen "alarm is ringing" activity
   MainActivity.kt     entry point, asks for notification permission
@@ -207,11 +213,12 @@ What changed in each version: [`CHANGELOG.md`](CHANGELOG.md).
 
 `tools/emulator/smoke.sh` checks the debug build on a running emulator in about a minute: it installs it,
 opens every tab, lets a 5-second timer ring (ring screen and sound) and stops it. It clears the debug app's
-data before and after.
+data before and after. CI runs it on an Android 14 emulator for pull requests and manual runs (Actions → CI →
+Run workflow), not on every push. With two emulators running, pick one: `ANDROID_SERIAL=emulator-5556`.
 
 Lint treats warnings as errors (newer-version checks are left to Dependabot).
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 313 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 332 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |
@@ -230,6 +237,7 @@ JVM in about 15 seconds — no device or emulator needed. Report: `app/build/rep
 | `StopwatchTest`, `ui/StopwatchScreenTest` | stopwatch: start/pause/resume/lap/reset, notification and its buttons, app restart, reboot and clock change, the Stopwatch tab |
 | `UpcomingAlarmTest` | "Upcoming alarm" notification: reminder two hours before, shown/hidden as alarms change or ring, Dismiss |
 | `OpenAppIntentTest` | the notifications' "open the app" intents don't replace each other |
+| `OlderAndroidTest` | ringing, vibration, service type, Android 12 paths run as Android 8, 8.1, 10, 12, 13 and 14 |
 | `ReceiversTest` | app start registers lost alarms/timers again, alarm fired, Snooze/Dismiss actions, boot/update/time-change broadcasts |
 | `AlarmServiceTest` | ringing notification, sound fallback chain (incl. a sound that loads too slowly), audio focus, gradually louder, vibration, auto-stop + missed-alarm/timer notification, a ring taken over by another |
 | `AlarmHealthTest` | warning-banner checks (notifications, volume, Do Not Disturb) |
