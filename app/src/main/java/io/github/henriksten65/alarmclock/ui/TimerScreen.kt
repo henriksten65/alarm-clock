@@ -159,11 +159,15 @@ fun TimerScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    // A preset or timer deleted meanwhile (e.g. from another screen): close its dialog, outside of drawing.
+    val presetGone = deletingPreset != null && presets.none { it.id == deletingPreset }
+    LaunchedEffect(presetGone) { if (presetGone) deletingPreset = null }
+    val timerGone = renaming != null && timers.none { it.id == renaming }
+    LaunchedEffect(timerGone) { if (timerGone) renaming = null }
+
     deletingPreset?.let { id ->
         val preset = presets.firstOrNull { it.id == id }
-        if (preset == null) {
-            deletingPreset = null
-        } else {
+        if (preset != null) {
             AlertDialog(
                 onDismissRequest = { deletingPreset = null },
                 title = { Text(stringResource(R.string.delete_preset)) },
@@ -181,9 +185,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
 
     renaming?.let { id ->
         val timer = timers.firstOrNull { it.id == id }
-        if (timer == null) {
-            renaming = null
-        } else {
+        if (timer != null) {
             LabelDialog(
                 initial = timer.label,
                 onDismiss = { renaming = null },
