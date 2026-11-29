@@ -40,6 +40,6 @@ object AlarmActions {
     }
 
     private fun stopIfRinging(context: Context, alarmId: Int) {
-        if (AlarmService.ringingAlarmId.value == alarmId) AlarmScheduler.stopRinging(context)
+        if (AlarmService.ringing.value == Ringing.Alarm(alarmId)) AlarmScheduler.stopRinging(context)
     }
 }

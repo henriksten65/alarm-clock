@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
     private var tab by mutableStateOf(Tab.ALARMS)
 
     /** The ringing alarm we've already opened the ring screen for, so Back doesn't reopen it in a loop. */
-    private var ringScreenShownFor: Int? = null
+    private var ringScreenShownFor: Ringing? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,15 +50,15 @@ class MainActivity : ComponentActivity() {
         // always be stopped – even when notifications (and with them the Dismiss button) are off.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                AlarmService.ringingAlarmId.collect { id ->
-                    if (id != null && id != ringScreenShownFor) {
+                AlarmService.ringing.collect { ringing ->
+                    if (ringing != null && ringing != ringScreenShownFor) {
                         startActivity(
                             Intent(this@MainActivity, RingActivity::class.java)
-                                .putExtra(EXTRA_ALARM_ID, id)
+                                .putExtra(EXTRA_ALARM_ID, ringing.code)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     }
-                    ringScreenShownFor = id
+                    ringScreenShownFor = ringing
                 }
             }
         }

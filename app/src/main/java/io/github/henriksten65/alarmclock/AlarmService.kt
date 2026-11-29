@@ -103,23 +103,23 @@ class AlarmService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val alarmId = intent?.getIntExtra(EXTRA_ALARM_ID, -1) ?: -1
-        val alarm = AlarmRepository.getInstance(this).get(alarmId)
+        val ringing = Ringing.fromCode(intent?.getIntExtra(EXTRA_ALARM_ID, -1) ?: -1)
+        val alarm = (ringing as? Ringing.Alarm)?.let { AlarmRepository.getInstance(this).get(it.alarmId) }
         // Another alarm or timer was ringing: this one takes over, so tell the user they missed it.
-        _ringingAlarmId.value?.takeIf { it != alarmId }?.let { replaced ->
-            val why = if (Timer.timerIdOf(alarmId) != null) R.string.missed_replaced_by_timer else R.string.missed_replaced_by_alarm
+        _ringing.value?.takeIf { it != ringing }?.let { replaced ->
+            val why = if (ringing is Ringing.Timer) R.string.missed_replaced_by_timer else R.string.missed_replaced_by_alarm
             notifyMissedRing(this, replaced, getString(why))
             // Play the new alarm's own sound, at full volume: the user is already being woken.
             stopSound()
             takingOver = true
         }
-        _ringingAlarmId.value = alarmId
+        _ringing.value = ringing
 
         createNotificationChannel(this)
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            buildNotification(alarmId, alarm),
+            buildNotification(ringing, alarm),
             when {
                 // The type meant for alarm apps. A mediaPlayback service may not be started in the
                 // first seconds after boot / first unlock (Android 15+), and an alarm can ring then.
@@ -149,7 +149,7 @@ class AlarmService : Service() {
         handler.removeCallbacks(prepareTimeout)
         handler.removeCallbacks(rampStep)
         if (timedOut) {
-            _ringingAlarmId.value?.let {
+            _ringing.value?.let {
                 notifyMissedRing(this, it, resources.getQuantityString(R.plurals.missed_alarm_text, autoStopMinutes, autoStopMinutes))
             }
         }
@@ -158,7 +158,7 @@ class AlarmService : Service() {
         focusRequest = null
         vibrator?.cancel()
         vibrator = null
-        _ringingAlarmId.value = null
+        _ringing.value = null
         // Tell RingActivity (if showing) to close.
         sendBroadcast(Intent(ACTION_ALARM_STOPPED).setPackage(packageName))
         super.onDestroy()
@@ -265,16 +265,16 @@ class AlarmService : Service() {
         mediaPlayer.start()
     }
 
-    private fun buildNotification(alarmId: Int, alarm: Alarm?): Notification {
+    private fun buildNotification(ringing: Ringing, alarm: Alarm?): Notification {
         val fullScreenIntent = PendingIntent.getActivity(
             this,
-            alarmId,
+            ringing.code,
             Intent(this, RingActivity::class.java)
-                .putExtra(EXTRA_ALARM_ID, alarmId)
+                .putExtra(EXTRA_ALARM_ID, ringing.code)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val timerId = Timer.timerIdOf(alarmId)
+        val timerId = (ringing as? Ringing.Timer)?.timerId
         val isTimer = timerId != null
         val title = when {
             isTimer -> getString(R.string.times_up)
@@ -298,10 +298,10 @@ class AlarmService : Service() {
             .apply {
                 if (timerId != null) {
                     addAction(0, getString(R.string.add_minute), Timer.action(this@AlarmService, TimerReceiver.ACTION_ADD_MINUTE, timerId))
-                    addAction(0, getString(R.string.stop), actionIntent(AlarmReceiver.ACTION_DISMISS, alarmId))
+                    addAction(0, getString(R.string.stop), actionIntent(AlarmReceiver.ACTION_DISMISS, ringing.code))
                 } else {
-                    addAction(0, getString(R.string.snooze), actionIntent(AlarmReceiver.ACTION_SNOOZE, alarmId))
-                    addAction(0, getString(R.string.dismiss), actionIntent(AlarmReceiver.ACTION_DISMISS, alarmId))
+                    addAction(0, getString(R.string.snooze), actionIntent(AlarmReceiver.ACTION_SNOOZE, ringing.code))
+                    addAction(0, getString(R.string.dismiss), actionIntent(AlarmReceiver.ACTION_DISMISS, ringing.code))
                 }
             }
             .build()
@@ -321,15 +321,15 @@ class AlarmService : Service() {
         /** [SystemClock.elapsedRealtime] when [ring] was called. */
         const val EXTRA_STARTED_ELAPSED = "io.github.henriksten65.alarmclock.EXTRA_STARTED_ELAPSED"
 
-        private val _ringingAlarmId = MutableStateFlow<Int?>(null)
+        private val _ringing = MutableStateFlow<Ringing?>(null)
 
-        /** The id of the alarm that is ringing right now, or null. */
-        val ringingAlarmId: StateFlow<Int?> = _ringingAlarmId.asStateFlow()
+        /** The alarm or timer that is ringing right now, or null. */
+        val ringing: StateFlow<Ringing?> = _ringing.asStateFlow()
 
-        /** Tests: pretend [id] is ringing (null: nothing), as the service does while it runs. */
+        /** Tests: pretend [ringing] rings (null: nothing), as the service does while it runs. */
         @VisibleForTesting
-        internal fun setRingingForTests(id: Int?) {
-            _ringingAlarmId.value = id
+        internal fun setRingingForTests(ringing: Ringing?) {
+            _ringing.value = ringing
         }
 
         /** Tests: the real [startService] again. */
@@ -339,22 +339,22 @@ class AlarmService : Service() {
         }
 
         /**
-         * Starts ringing [ringId] (an alarm id, or a timer's [Timer.ringId]). Android 12+ lets a
+         * Starts ringing [ringing]. Android 12+ lets a
          * foreground service start from the background only after an exact alarm; when it refuses
          * (e.g. Android 12/12L with exact alarms off, where a timer's alarm is inexact), this posts a
          * "Missed" notification saying so instead of crashing.
          */
-        fun ring(context: Context, ringId: Int) {
+        fun ring(context: Context, ringing: Ringing) {
             try {
                 startService(
                     context,
                     Intent(context, AlarmService::class.java)
-                        .putExtra(EXTRA_ALARM_ID, ringId)
+                        .putExtra(EXTRA_ALARM_ID, ringing.code)
                         .putExtra(EXTRA_STARTED_ELAPSED, SystemClock.elapsedRealtime()),
                 )
             } catch (e: IllegalStateException) {
-                Log.w("AlarmService", "Can't ring $ringId", e)
-                notifyMissedRing(context, ringId, context.getString(R.string.missed_no_exact_alarms))
+                Log.w("AlarmService", "Can't ring $ringing", e)
+                notifyMissedRing(context, ringing, context.getString(R.string.missed_no_exact_alarms))
             }
         }
 
@@ -366,11 +366,12 @@ class AlarmService : Service() {
             ContextCompat.startForegroundService(context, intent)
         }
 
-        /** A "Missed …" notification for whatever rang as [ringId] (an alarm or a timer), with [text] saying why. */
-        fun notifyMissedRing(context: Context, ringId: Int, text: String) {
-            when (val timerId = Timer.timerIdOf(ringId)) {
-                null -> AlarmRepository.getInstance(context).get(ringId)?.let { notifyMissed(context, it, text) }
-                else -> {
+        /** A "Missed …" notification for [ringing], with [text] saying why. */
+        fun notifyMissedRing(context: Context, ringing: Ringing, text: String) {
+            when (ringing) {
+                is Ringing.Alarm -> AlarmRepository.getInstance(context).get(ringing.alarmId)?.let { notifyMissed(context, it, text) }
+                is Ringing.Timer -> {
+                    val timerId = ringing.timerId
                     // "Missed timer: Eggs", or by its set time: "Missed timer: 5:00".
                     val timer = Timer.get(context, timerId)
                     val title = when {

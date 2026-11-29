@@ -123,10 +123,10 @@ class AlarmServiceTest {
     fun publishesTheRingingAlarmUntilStopped() {
         repo.upsert(Alarm(id = 4, hour = 7, minute = 0))
         val controller = start(4)
-        assertEquals(4, AlarmService.ringingAlarmId.value)
+        assertEquals(Ringing.Alarm(4), AlarmService.ringing.value)
 
         controller.destroy()
-        assertNull(AlarmService.ringingAlarmId.value)
+        assertNull(AlarmService.ringing.value)
         val broadcasts = shadowOf(context as Application).broadcastIntents.map { it.action }
         assertTrue("tells the ring screen to close", AlarmService.ACTION_ALARM_STOPPED in broadcasts)
     }
@@ -321,8 +321,8 @@ class AlarmServiceTest {
         repo.upsert(Alarm(id = 1, hour = 6, minute = 15, label = "Work"))
         start(1)
         val eggs = Timer.add(context, 5 * 60_000L, "Eggs")
-        start(Timer.ringId(eggs))
-        assertEquals(Timer.ringId(eggs), AlarmService.ringingAlarmId.value)
+        start(Ringing.Timer(eggs).code)
+        assertEquals(Ringing.Timer(eggs), AlarmService.ringing.value)
 
         val missed = shadowOf(notifications().single { it.channelId == "missed_alarms" })
         assertEquals("Missed alarm: 06:15 · Work", missed.contentTitle)
@@ -333,8 +333,8 @@ class AlarmServiceTest {
     fun anAlarmTakingOverReportsTheTimerItStoppedAsMissed() {
         val eggs = Timer.add(context, 5 * 60_000L, "Eggs")
         val plain = Timer.add(context, 3 * 60_000L)
-        start(Timer.ringId(eggs))
-        start(Timer.ringId(plain))
+        start(Ringing.Timer(eggs).code)
+        start(Ringing.Timer(plain).code)
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
         start(1)
 
@@ -383,7 +383,7 @@ class AlarmServiceTest {
     fun aTimerThatRingsUntilTheAutoStopTimeIsReportedAsMissed() {
         TestSupport.settings.setAutoStopMinutes(5)
         val tea = Timer.add(context, 3 * 60_000L, "Tea")
-        val controller = start(Timer.ringId(tea))
+        val controller = start(Ringing.Timer(tea).code)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(5))
         controller.destroy()
 

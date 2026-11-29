@@ -48,8 +48,11 @@ object TestSupport {
         Timer.onDone(context, id)
     }
 
-    /** Pretends an alarm is ringing (or nothing, for null), as [AlarmService] does while it runs. */
-    fun setRingingAlarmId(id: Int?) = AlarmService.setRingingForTests(id)
+    /** Pretends [ringing] rings (or nothing, for null), as [AlarmService] does while it runs. */
+    fun setRinging(ringing: Ringing?) = AlarmService.setRingingForTests(ringing)
+
+    /** Pretends alarm [id] is ringing (or nothing, for null). */
+    fun setRingingAlarmId(id: Int?) = setRinging(id?.let { Ringing.Alarm(it) })
 
     /** Use a fixed zone and locale so day and DST calculations are the same on every machine. */
     fun useZoneAndLocale(zone: String = "Europe/Berlin", locale: Locale = Locale.UK) {

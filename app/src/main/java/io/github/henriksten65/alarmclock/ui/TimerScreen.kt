@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.henriksten65.alarmclock.AlarmService
 import io.github.henriksten65.alarmclock.AppSettings
 import io.github.henriksten65.alarmclock.R
+import io.github.henriksten65.alarmclock.Ringing
 import io.github.henriksten65.alarmclock.Timer
 import io.github.henriksten65.alarmclock.TimerPreset
 import io.github.henriksten65.alarmclock.TimerPresets
@@ -47,7 +48,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
     val timers by Timer.timers(context).collectAsStateWithLifecycle()
     val lastDuration by Timer.lastDuration(context).collectAsStateWithLifecycle()
     val keypadLayout by AppSettings.getInstance(context).keypadLayout.collectAsStateWithLifecycle()
-    val ringingTimerId = Timer.timerIdOf(AlarmService.ringingAlarmId.collectAsStateWithLifecycle().value)
+    val ringingTimerId = (AlarmService.ringing.collectAsStateWithLifecycle().value as? Ringing.Timer)?.timerId
 
     // The keypad for a new timer: on its own when there are no timers, otherwise after "Add timer".
     var adding by rememberSaveable { mutableStateOf(false) }

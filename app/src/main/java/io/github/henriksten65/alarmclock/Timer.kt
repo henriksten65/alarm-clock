@@ -78,14 +78,6 @@ data class TimerState(
  */
 object Timer {
 
-    /** A ringing timer's "alarm id" in [AlarmService]: [RING_ID_BASE] − timer id (alarms have ids ≥ 1). */
-    private const val RING_ID_BASE = -1000
-
-    fun ringId(timerId: Int) = RING_ID_BASE - timerId
-
-    /** The timer behind a ringing id, or null when an alarm (or nothing) rings. */
-    fun timerIdOf(ringId: Int?): Int? = ringId?.takeIf { it <= RING_ID_BASE }?.let { RING_ID_BASE - it }
-
     const val MAX_MILLIS = (99 * 3600L + 59 * 60L + 59L) * 1000L
 
     private val _timers = MutableStateFlow<List<TimerState>>(emptyList())
@@ -199,7 +191,7 @@ object Timer {
     fun displayName(context: Context, state: TimerState): String =
         state.label.ifBlank { context.getString(R.string.timer_name, formatDuration(state.durationMillis)) }
 
-    fun isRinging(id: Int) = timerIdOf(AlarmService.ringingAlarmId.value) == id
+    fun isRinging(id: Int) = AlarmService.ringing.value == Ringing.Timer(id)
 
     /**
      * The timer's AlarmManager alarm went off: ring. If more than [EARLY_TOLERANCE_MILLIS] is still
@@ -218,7 +210,7 @@ object Timer {
         save(context, state.copy(status = TimerStatus.IDLE, totalMillis = 0L))
         // Says so with a "Missed timer" notification if Android won't let it ring (Android 12/12L with
         // exact alarms off: the timer's alarm was inexact).
-        AlarmService.ring(context, ringId(id))
+        AlarmService.ring(context, Ringing.Timer(id))
     }
 
     /**
@@ -237,7 +229,7 @@ object Timer {
                     val overdue = SystemClock.elapsedRealtime() - state.endElapsed
                     val ringLateWindow = AppSettings.getInstance(context).autoStopMinutes.value * 60_000L
                     if (overdue >= ringLateWindow) {
-                        AlarmService.notifyMissedRing(context, ringId(state.id), context.getString(R.string.missed_timer_lost))
+                        AlarmService.notifyMissedRing(context, Ringing.Timer(state.id), context.getString(R.string.missed_timer_lost))
                         reset(context, state.id)
                     } else {
                         run(context, state, state.remaining())

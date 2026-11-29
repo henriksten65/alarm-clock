@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.henriksten65.alarmclock.Alarm
 import io.github.henriksten65.alarmclock.KeypadLayout
+import io.github.henriksten65.alarmclock.Ringing
 import io.github.henriksten65.alarmclock.PHONE_SCREEN
 import io.github.henriksten65.alarmclock.TestSupport
 import io.github.henriksten65.alarmclock.Timer
@@ -289,7 +290,7 @@ class TimerScreenTest {
     fun ringingTimerShowsTimesUpAndStop() {
         Timer.add(context, 60_000L, "Eggs")
         Timer.onDone(context, 1)
-        TestSupport.setRingingAlarmId(Timer.ringId(1))
+        TestSupport.setRinging(Ringing.Timer(1))
         showTimer()
         compose.onNodeWithText("Time's up").assertExists()
         compose.onNodeWithText("Stop").assertExists()

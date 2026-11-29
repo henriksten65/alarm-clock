@@ -13,8 +13,8 @@ class AlarmReceiver : BroadcastReceiver() {
             ACTION_FIRE -> onAlarmFired(context, alarmId)
             // The ringing notification's buttons. Only for what still rings: a tap that arrives after
             // another alarm or timer took over mustn't stop that one.
-            ACTION_SNOOZE -> if (AlarmService.ringingAlarmId.value == alarmId) AlarmScheduler.snooze(context, alarmId)
-            ACTION_DISMISS -> if (AlarmService.ringingAlarmId.value == alarmId) AlarmScheduler.stopRinging(context)
+            ACTION_SNOOZE -> if (AlarmService.ringing.value?.code == alarmId) AlarmScheduler.snooze(context, alarmId)
+            ACTION_DISMISS -> if (AlarmService.ringing.value?.code == alarmId) AlarmScheduler.stopRinging(context)
             ACTION_UPCOMING -> UpcomingAlarm.onReminderDue(context, alarmId)
             ACTION_DISMISS_UPCOMING -> AlarmScheduler.dismissUpcoming(context, alarmId)
             ACTION_UPCOMING_SWIPED -> UpcomingAlarm.onSwiped(context, alarmId, intent.getLongExtra(EXTRA_RING_AT, 0L))
@@ -40,7 +40,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         // Alarms set with setAlarmClock() are allowed to start a foreground service from the background.
-        AlarmService.ring(context, alarmId)
+        AlarmService.ring(context, Ringing.Alarm(alarmId))
     }
 
     companion object {

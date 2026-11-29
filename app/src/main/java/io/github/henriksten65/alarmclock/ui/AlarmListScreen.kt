@@ -72,6 +72,7 @@ import io.github.henriksten65.alarmclock.AlarmScheduler
 import io.github.henriksten65.alarmclock.AlarmService
 import io.github.henriksten65.alarmclock.AppSettings
 import io.github.henriksten65.alarmclock.R
+import io.github.henriksten65.alarmclock.Ringing
 import io.github.henriksten65.alarmclock.Timer
 import io.github.henriksten65.alarmclock.timeUntilText
 import java.util.Calendar
@@ -115,7 +116,7 @@ fun AlarmListScreen(
     val showSkipNext by settings.showSkipNext.collectAsStateWithLifecycle()
     // Saveable, so an open dialog (and what was changed in it) survives rotating the phone.
     var editing by rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf<Alarm?>(null) }
-    val ringingAlarmId by AlarmService.ringingAlarmId.collectAsStateWithLifecycle()
+    val ringing by AlarmService.ringing.collectAsStateWithLifecycle()
 
     // Phone settings that can stop alarms from being heard, seen or dismissed.
     var canScheduleExact by remember { mutableStateOf(true) }
@@ -229,7 +230,7 @@ fun AlarmListScreen(
       Box(Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize()) {
             // (A ringing timer is shown on the Timer tab.)
-            ringingAlarmId?.takeIf { Timer.timerIdOf(it) == null }?.let { id ->
+            (ringing as? Ringing.Alarm)?.alarmId?.let { id ->
                 RingingCard(
                     alarm = alarms.firstOrNull { it.id == id },
                     onSnooze = { AlarmScheduler.snooze(context, id) },

@@ -41,7 +41,7 @@ class RingActivity : ComponentActivity() {
         // notification or by opening the app.)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (AlarmService.ringingAlarmId.value != null) {
+                if (AlarmService.ringing.value != null) {
                     Toast.makeText(this@RingActivity, R.string.back_while_ringing, Toast.LENGTH_SHORT).show()
                 } else {
                     finish()
@@ -62,7 +62,7 @@ class RingActivity : ComponentActivity() {
         super.onResume()
         // The alarm may have stopped before this screen could hear about it (e.g. it timed out just
         // as its notification was tapped): then there's nothing to snooze or stop, so close.
-        if (AlarmService.ringingAlarmId.value == null) finish()
+        if (AlarmService.ringing.value == null) finish()
     }
 
     override fun onDestroy() {
@@ -71,14 +71,14 @@ class RingActivity : ComponentActivity() {
     }
 
     private fun render(intent: Intent) {
-        val openedFor = intent.getIntExtra(EXTRA_ALARM_ID, -1)
+        val openedFor = Ringing.fromCode(intent.getIntExtra(EXTRA_ALARM_ID, -1))
         setContent {
             // What rings now: when a second timer or alarm starts while this screen shows, the
             // service switches to it (the full-screen intent doesn't reopen this screen), so follow it.
-            val alarmId = AlarmService.ringingAlarmId.collectAsState().value ?: openedFor
+            val ringing = AlarmService.ringing.collectAsState().value ?: openedFor
             AlarmClockTheme {
-                val timerId = Timer.timerIdOf(alarmId)
-                if (timerId != null) {
+                if (ringing is Ringing.Timer) {
+                    val timerId = ringing.timerId
                     val timer = Timer.timers(this).collectAsState().value.firstOrNull { it.id == timerId }
                     RingScreen(
                         label = timer?.let { getString(R.string.times_up_named, Timer.displayName(this, it)) } ?: getString(R.string.times_up),
@@ -95,6 +95,7 @@ class RingActivity : ComponentActivity() {
                         },
                     )
                 } else {
+                    val alarmId = (ringing as Ringing.Alarm).alarmId
                     val alarm = AlarmRepository.getInstance(this).alarms.collectAsState().value.firstOrNull { it.id == alarmId }
                     RingScreen(
                         label = alarm?.label.orEmpty(),

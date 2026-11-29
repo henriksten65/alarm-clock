@@ -95,7 +95,7 @@ internal fun SoundPreviewButton(soundUri: String?) {
             onError = { Toast.makeText(context, R.string.cant_play_sound, Toast.LENGTH_SHORT).show() },
         )
     }
-    val ringing by AlarmService.ringingAlarmId.collectAsStateWithLifecycle()
+    val ringing by AlarmService.ringing.collectAsStateWithLifecycle()
 
     DisposableEffect(soundUri) {
         onDispose { player.stop(); playing = false }

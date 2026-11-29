@@ -208,7 +208,7 @@ class TimerTest {
         // One ending doesn't touch the other.
         pass(6 * minute)
         receive(TimerReceiver.ACTION_DONE, eggs)
-        assertEquals(Timer.ringId(eggs), app.nextStartedService?.getIntExtra(EXTRA_ALARM_ID, 0))
+        assertEquals(Ringing.Timer(eggs).code, app.nextStartedService?.getIntExtra(EXTRA_ALARM_ID, 0))
         assertEquals(TimerStatus.PAUSED, state(tea).status)
         assertEquals(3 * minute, state(tea).remainingMillis)
     }
@@ -254,7 +254,7 @@ class TimerTest {
     fun deletingARingingTimerStopsIt() {
         Timer.add(context, minute)
         TestSupport.timerDone(1)
-        TestSupport.setRingingAlarmId(Timer.ringId(1))
+        TestSupport.setRinging(Ringing.Timer(1))
         Timer.delete(context, 1)
         assertEquals(AlarmService::class.java.name, app.nextStoppedService?.component?.className)
     }
@@ -269,10 +269,9 @@ class TimerTest {
 
     @Test
     fun ringIdsDontClashWithAlarmIds() {
-        assertEquals(7, Timer.timerIdOf(Timer.ringId(7)))
-        assertNull(Timer.timerIdOf(7))
-        assertNull(Timer.timerIdOf(-1))
-        assertNull(Timer.timerIdOf(null))
+        assertEquals(Ringing.Timer(7), Ringing.fromCode(Ringing.Timer(7).code))
+        assertEquals(Ringing.Alarm(7), Ringing.fromCode(7))
+        assertEquals(Ringing.Alarm(-1), Ringing.fromCode(-1))
     }
 
     @Test
@@ -284,7 +283,7 @@ class TimerTest {
         assertNull(notification())
         val started = app.nextStartedService
         assertEquals(AlarmService::class.java.name, started.component?.className)
-        assertEquals(Timer.ringId(1), started.getIntExtra(EXTRA_ALARM_ID, 0))
+        assertEquals(Ringing.Timer(1).code, started.getIntExtra(EXTRA_ALARM_ID, 0))
     }
 
     @Test
@@ -299,7 +298,7 @@ class TimerTest {
     fun addMinuteOnARingingTimerStopsItAndRunsAMinute() {
         Timer.add(context, minute)
         TestSupport.timerDone(1)
-        TestSupport.setRingingAlarmId(Timer.ringId(1))
+        TestSupport.setRinging(Ringing.Timer(1))
         Timer.addMinute(context, 1)
         assertEquals(AlarmService::class.java.name, app.nextStoppedService?.component?.className)
         assertEquals(TimerStatus.RUNNING, state().status)
@@ -311,7 +310,7 @@ class TimerTest {
         Timer.add(context, minute)
         val service = Robolectric.buildService(
             AlarmService::class.java,
-            Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, Timer.ringId(1)),
+            Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, Ringing.Timer(1).code),
         ).create().startCommand(0, 1).get()
         val n = shadowOf(service).lastForegroundNotification
         assertEquals("Time's up", shadowOf(n).contentTitle)
@@ -324,7 +323,7 @@ class TimerTest {
         Timer.add(context, minute, "Eggs")
         val service = Robolectric.buildService(
             AlarmService::class.java,
-            Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, Timer.ringId(1)),
+            Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, Ringing.Timer(1).code),
         ).create().startCommand(0, 1).get()
         val n = shadowOf(service).lastForegroundNotification
         assertEquals("Time's up", shadowOf(n).contentTitle)
@@ -396,7 +395,7 @@ class TimerTest {
         setState(state().copy(endWall = System.currentTimeMillis() - 2 * minute))
         setBootCount(2)
         Timer.restore(context)
-        assertEquals(Timer.ringId(1), app.nextStartedService?.getIntExtra(EXTRA_ALARM_ID, 0))
+        assertEquals(Ringing.Timer(1).code, app.nextStartedService?.getIntExtra(EXTRA_ALARM_ID, 0))
     }
 
     @Test
