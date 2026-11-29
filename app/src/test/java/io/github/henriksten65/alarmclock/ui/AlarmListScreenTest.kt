@@ -136,6 +136,20 @@ class AlarmListScreenTest {
     }
 
     @Test
+    fun nextAlarmTextFollowsATimeZoneChangeRightAway() {
+        val at = Calendar.getInstance().apply { add(Calendar.MINUTE, 3 * 60 + 30) }
+        add(Alarm(id = 1, hour = at.get(Calendar.HOUR_OF_DAY), minute = at.get(Calendar.MINUTE)))
+        show()
+        compose.onNodeWithText("in 3 h", substring = true).assertExists()
+
+        // An hour west: the same wall-clock alarm time is an hour further away.
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/London"))
+        context.sendBroadcast(android.content.Intent(android.content.Intent.ACTION_TIMEZONE_CHANGED))
+        settle()
+        compose.onNodeWithText("in 4 h", substring = true).assertExists()
+    }
+
+    @Test
     fun cancellingTheNewAlarmDialogSavesNothing() {
         show()
         compose.onNodeWithContentDescription("Add alarm").performClick()

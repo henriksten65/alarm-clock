@@ -162,6 +162,20 @@ fun AlarmListScreen(
             minuteTick++
         }
     }
+    // …and right away when the phone's clock or time zone is changed while the app is open.
+    DisposableEffect(Unit) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                minuteTick++
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
     val now = remember(alarms, minuteTick) { System.currentTimeMillis() }
 
 
