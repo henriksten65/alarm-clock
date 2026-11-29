@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -69,7 +70,9 @@ class AlarmService : Service() {
      */
     private var focusLost = false
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        focusLost = change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS
+        // Only a passing loss (a call) makes it quiet: after a permanent one Android never gives the
+        // focus back, so the alarm would stay quiet until it's stopped.
+        focusLost = change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
         applyVolume()
     }
 
@@ -131,7 +134,11 @@ class AlarmService : Service() {
         // Don't ring forever if nobody is around.
         autoStopMinutes = AppSettings.getInstance(this).autoStopMinutes.value
         handler.removeCallbacks(autoStop)
-        handler.postDelayed(autoStop, autoStopMinutes * 60_000L)
+        // Counted from when it started ringing: a restart after Android killed the service (the
+        // same Intent again) doesn't make it ring longer.
+        val started = intent?.getLongExtra(EXTRA_STARTED_ELAPSED, 0L)?.takeIf { it > 0L } ?: SystemClock.elapsedRealtime()
+        val ringingFor = (SystemClock.elapsedRealtime() - started).coerceAtLeast(0L)
+        handler.postDelayed(autoStop, (autoStopMinutes * 60_000L - ringingFor).coerceAtLeast(0L))
         // If Android kills the service while it rings, it's started again with the same alarm,
         // rather than the alarm going quiet with no "Missed" notice.
         return START_REDELIVER_INTENT
@@ -190,8 +197,14 @@ class AlarmService : Service() {
             } else {
                 getSystemService(Vibrator::class.java)
             })?.also {
-                @Suppress("DEPRECATION")
-                it.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 800), 0), alarmAudioAttributes)
+                val pattern = VibrationEffect.createWaveform(longArrayOf(0, 800, 800), 0)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    // The supported way to vibrate as an alarm (also with touch vibration off).
+                    it.vibrate(pattern, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+                } else {
+                    @Suppress("DEPRECATION")
+                    it.vibrate(pattern, alarmAudioAttributes)
+                }
             }
         }
     }
@@ -305,6 +318,8 @@ class AlarmService : Service() {
     companion object {
         const val ACTION_ALARM_STOPPED = "io.github.henriksten65.alarmclock.action.ALARM_STOPPED"
         const val CHANNEL_ID = "ringing_alarms"
+        /** [SystemClock.elapsedRealtime] when [ring] was called. */
+        const val EXTRA_STARTED_ELAPSED = "io.github.henriksten65.alarmclock.EXTRA_STARTED_ELAPSED"
 
         private val _ringingAlarmId = MutableStateFlow<Int?>(null)
 
@@ -331,7 +346,12 @@ class AlarmService : Service() {
          */
         fun ring(context: Context, ringId: Int) {
             try {
-                startService(context, Intent(context, AlarmService::class.java).putExtra(EXTRA_ALARM_ID, ringId))
+                startService(
+                    context,
+                    Intent(context, AlarmService::class.java)
+                        .putExtra(EXTRA_ALARM_ID, ringId)
+                        .putExtra(EXTRA_STARTED_ELAPSED, SystemClock.elapsedRealtime()),
+                )
             } catch (e: IllegalStateException) {
                 Log.w("AlarmService", "Can't ring $ringId", e)
                 notifyMissedRing(context, ringId, context.getString(R.string.missed_no_exact_alarms))

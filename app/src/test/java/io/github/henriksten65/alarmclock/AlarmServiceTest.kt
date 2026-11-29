@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.shadows.ShadowMediaPlayer
@@ -206,6 +207,31 @@ class AlarmServiceTest {
 
         listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
         assertEquals(1f, shadowOf(player).leftVolume, 0f)
+    }
+
+    @Test
+    fun anotherAppTakingTheAudioForGoodDoesNotMakeTheAlarmQuiet() {
+        playable(fallbackUri)
+        TestSupport.settings.setGradualVolume(false)
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        val player = player(start(1).get())!!
+        shadowOf(audioManager()).lastAudioFocusRequest.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS)
+        assertEquals(1f, shadowOf(player).leftVolume, 0f)
+    }
+
+    @Test
+    fun startedAgainAfterBeingKilledItStillStopsOnTime() {
+        TestSupport.settings.setAutoStopMinutes(5)
+        repo.upsert(Alarm(id = 1, hour = 6, minute = 15))
+        // Started ringing 3 minutes ago; Android killed the service and redelivers the Intent.
+        val started = android.os.SystemClock.elapsedRealtime()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(3))
+        val controller = Robolectric.buildService(
+            AlarmService::class.java,
+            Intent().putExtra(EXTRA_ALARM_ID, 1).putExtra(AlarmService.EXTRA_STARTED_ELAPSED, started),
+        ).create().startCommand(0, 1)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(2))
+        assertTrue(shadowOf(controller.get()).isStoppedBySelf)
     }
 
     @Test
