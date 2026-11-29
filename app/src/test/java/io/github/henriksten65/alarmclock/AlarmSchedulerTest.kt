@@ -111,7 +111,7 @@ class AlarmSchedulerTest {
     @Test
     fun reportsWhetherExactAlarmsAreAllowed() {
         // (Robolectric's AlarmManager doesn't throw like the real one when they aren't, so the
-        // SecurityException path of schedule() can't be tested here.)
+        // SecurityException path of schedule() is tested with a shadow in ExactAlarmsRefusedTest.)
         assertTrue(AlarmScheduler.canScheduleExactAlarms(context))
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         assertFalse(AlarmScheduler.canScheduleExactAlarms(context))

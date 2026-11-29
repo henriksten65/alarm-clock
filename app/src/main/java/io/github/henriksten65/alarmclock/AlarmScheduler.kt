@@ -10,7 +10,12 @@ import androidx.core.content.edit
 /** Wraps AlarmManager. Uses setAlarmClock() so alarms are exact and fire even in Doze. */
 object AlarmScheduler {
 
-    /** Schedules [alarm] at [triggerAtMillis]. Returns false if exact alarms aren't permitted. */
+    /**
+     * Schedules [alarm] at [triggerAtMillis]. Returns false if exact alarms aren't permitted
+     * (Android 12/12L with "Alarms & reminders" off): it's then set inexactly instead, and when
+     * that goes off Android won't let it ring, but the user gets a "Missed alarm … Couldn't ring"
+     * notice around that time, rather than nothing at all.
+     */
     fun schedule(
         context: Context,
         alarm: Alarm,
@@ -28,8 +33,10 @@ object AlarmScheduler {
             UpcomingAlarm.schedule(context, alarm, triggerAtMillis)
             true
         } catch (e: SecurityException) {
-            // Not scheduled: an older due time left here would later read as "missed while the phone was off".
-            forgetDueTime(context, alarm.id)
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, firePendingIntent(context, alarm.id))
+            dueTimes(context).edit { putLong(alarm.id.toString(), triggerAtMillis) }
+            // No "Upcoming alarm" for an alarm that can't ring.
+            UpcomingAlarm.cancel(context, alarm.id)
             false
         }
     }
