@@ -226,6 +226,17 @@ class ReceiversTest {
     }
 
     @Test
+    fun exactAlarmPermissionGrantSetsRunningTimersAgain() {
+        // Started while exact alarms were off, so its alarm was inexact: it must be set again (exactly).
+        Timer.add(context, 5 * minute)
+        TestSupport.shadowAlarmManager.scheduledAlarms.toList().forEach { a ->
+            context.getSystemService(AlarmManager::class.java).cancel(a.pendingIntent!!)
+        }
+        boot(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)
+        assertEquals(1, TestSupport.timerAlarms.size)
+    }
+
+    @Test
     fun otherBroadcastsAreIgnored() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
         boot(Intent.ACTION_SCREEN_ON)

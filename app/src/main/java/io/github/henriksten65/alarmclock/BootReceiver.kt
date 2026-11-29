@@ -20,12 +20,10 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action !in HANDLED_ACTIONS) return
         // After a time or time zone change our alarms are still registered (AlarmManager itself
         // fires those that are now in the past); otherwise they were lost, maybe while one was due.
+        // (When exact alarms are allowed again, the timers too: one started meanwhile was set inexactly,
+        // and Android won't let an inexact alarm start ringing.)
         val catchUpMissed = intent.action != Intent.ACTION_TIME_CHANGED && intent.action != Intent.ACTION_TIMEZONE_CHANGED
-        if (intent.action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {
-            AlarmScheduler.rescheduleAll(context, catchUpMissed)
-        } else {
-            restoreSchedules(context, catchUpMissed)
-        }
+        restoreSchedules(context, catchUpMissed)
     }
 
     private companion object {
