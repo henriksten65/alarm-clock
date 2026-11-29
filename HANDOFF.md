@@ -56,7 +56,7 @@ asks for features one at a time, tests them in the emulator, and then says
   ("Time's up: 5:00 timer", notification "5:00 timer", "Missed timer: 5:00"; `Timer.displayName`); 262 tests.
 - **Version 3.14** (`versionCode 30`), tagged `v3.14` and released 2026-11-29: the review rounds since 3.13
   (timer presets, hold to dismiss, ringing reliability, the fourth round; see `CHANGELOG.md`); 313 tests.
-- **Version 3.15** (`versionCode 31`), tagged `v3.15` (2026-11-29, not released on GitHub): the fifth review
+- **Version 3.15** (`versionCode 31`), tagged `v3.15` and released 2026-11-29: the fifth review
   round (timers ringing together, Timer sound, per-alarm snooze, CI smoke job; see `CHANGELOG.md`); 332 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
@@ -117,7 +117,7 @@ asks for features one at a time, tests them in the emulator, and then says
   below). Checked on the Android 17 emulator: two timers ringing together, +1 min, the Timer sound picker, the
   snooze menu, smoke test. 332 tests. The CI emulator has a small 320x640 screen (Start is below the timer
   keypad), so `ui.py tap` scrolls down to find a button and `smoke.sh` prints the screen when it fails.
-- GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.14` (latest); see §3 for how they're made.
+- GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.15` (latest); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
   Since 2.5 there are automated tests (now **332**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
