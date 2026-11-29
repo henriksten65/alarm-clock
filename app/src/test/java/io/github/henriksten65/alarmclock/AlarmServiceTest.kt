@@ -174,7 +174,7 @@ class AlarmServiceTest {
         val service = start(1).get()
         assertEquals(DataSource.toDataSource(context, slow), shadowOf(player(service)!!).dataSource)
 
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmService.PREPARE_TIMEOUT_MILLIS))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmPlayer.PREPARE_TIMEOUT_MILLIS))
         val player = player(service)!!
         assertEquals(DataSource.toDataSource(context, fallbackUri), shadowOf(player).dataSource)
         assertTrue(player.isPlaying)
@@ -202,7 +202,7 @@ class AlarmServiceTest {
         val listener = shadowOf(audioManager()).lastAudioFocusRequest.listener
 
         listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
-        assertEquals(AlarmService.RAMP_START_VOLUME, shadowOf(player).leftVolume, 0f)
+        assertEquals(AlarmPlayer.RAMP_START_VOLUME, shadowOf(player).leftVolume, 0f)
         assertTrue(player.isPlaying)
 
         listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
@@ -259,11 +259,11 @@ class AlarmServiceTest {
         // On by default.
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
         val player = player(start(1).get())!!
-        assertEquals(AlarmService.RAMP_START_VOLUME, shadowOf(player).leftVolume, 0.01f)
+        assertEquals(AlarmPlayer.RAMP_START_VOLUME, shadowOf(player).leftVolume, 0.01f)
 
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmService.RAMP_MILLIS / 2))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmPlayer.RAMP_MILLIS / 2))
         assertEquals(0.55f, shadowOf(player).leftVolume, 0.05f)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmService.RAMP_MILLIS))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmPlayer.RAMP_MILLIS))
         assertEquals(1f, shadowOf(player).leftVolume, 0f)
     }
 
