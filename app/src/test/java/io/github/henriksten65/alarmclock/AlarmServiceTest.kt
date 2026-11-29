@@ -146,6 +146,32 @@ class AlarmServiceTest {
     }
 
     @Test
+    fun aTimerPlaysTheTimerSoundAndAlarmsKeepTheirs() {
+        val alarmSound = Uri.parse("content://media/external/audio/media/8")
+        val timerSound = Uri.parse("content://media/external/audio/media/9")
+        playable(alarmSound)
+        playable(timerSound)
+        TestSupport.settings.setAlarmSoundUri(alarmSound.toString())
+        TestSupport.settings.setTimerSoundUri(timerSound.toString())
+        val eggs = Timer.add(context, 60_000L, "Eggs")
+        val timer = start(Ringing.Timer(eggs).code)
+        assertEquals(DataSource.toDataSource(context, timerSound), shadowOf(player(timer.get())!!).dataSource)
+        timer.destroy()
+
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        assertEquals(DataSource.toDataSource(context, alarmSound), shadowOf(player(start(1).get())!!).dataSource)
+    }
+
+    @Test
+    fun withoutATimerSoundATimerPlaysTheAlarmSound() {
+        val alarmSound = Uri.parse("content://media/external/audio/media/8")
+        playable(alarmSound)
+        TestSupport.settings.setAlarmSoundUri(alarmSound.toString())
+        val eggs = Timer.add(context, 60_000L, "Eggs")
+        assertEquals(DataSource.toDataSource(context, alarmSound), shadowOf(player(start(Ringing.Timer(eggs).code).get())!!).dataSource)
+    }
+
+    @Test
     fun withoutItsOwnSoundAnAlarmPlaysTheSettingsSound() {
         val fromSettings = Uri.parse("content://media/external/audio/media/8")
         playable(fromSettings)

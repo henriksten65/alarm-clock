@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -125,8 +126,8 @@ class ScreenSizesTest {
     fun largeTextWrapsTheSoundButtonsInsteadOfSqueezingThem() {
         show()
         compose.onNodeWithContentDescription("Settings").performClick()
-        val phone = bounds(compose.onNodeWithText("Phone sounds").performScrollTo())
-        val file = bounds(compose.onNodeWithText("Audio file").performScrollTo())
+        val phone = bounds(compose.onAllNodesWithText("Phone sounds")[0].performScrollTo())
+        val file = bounds(compose.onAllNodesWithText("Audio file")[0].performScrollTo())
         assertTrue("'Audio file' is on one line: ${file.height} vs ${phone.height}", file.height <= phone.height * 1.2f)
     }
 

@@ -39,10 +39,10 @@ object AlarmSound {
      * Intent for the system's alarm sound picker, with [currentUri] preselected. [showDefault] adds
      * the picker's "Default" entry (the phone's default alarm sound).
      */
-    fun pickerIntent(context: Context, currentUri: String?, showDefault: Boolean = true): Intent =
+    fun pickerIntent(context: Context, currentUri: String?, showDefault: Boolean = true, titleRes: Int = R.string.alarm_sound): Intent =
         Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, context.getString(R.string.alarm_sound))
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, context.getString(titleRes))
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, showDefault)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, Settings.System.DEFAULT_ALARM_ALERT_URI)
@@ -69,6 +69,11 @@ object AlarmSound {
         settings.setAlarmSoundUri(accept(context, uri))
     }
 
+    /** Stores a newly chosen timer sound (null: the same as the alarm sound). */
+    fun chooseForTimers(context: Context, settings: AppSettings, uri: Uri?) {
+        settings.setTimerSoundUri(accept(context, uri))
+    }
+
     /**
      * An audio file picked on another phone (restored from a backup) can't be read here: its read
      * permission didn't come along. Those alarms and the settings go back to the default sound,
@@ -85,6 +90,10 @@ object AlarmSound {
         val settings = AppSettings.getInstance(context)
         if (unreadable(settings.alarmSoundUri.value)) {
             settings.setAlarmSoundUri(null)
+            changed++
+        }
+        if (unreadable(settings.timerSoundUri.value)) {
+            settings.setTimerSoundUri(null)
             changed++
         }
         val repository = AlarmRepository.getInstance(context)
@@ -104,6 +113,7 @@ object AlarmSound {
     fun releaseUnused(context: Context) {
         val inUse = buildSet {
             AppSettings.getInstance(context).alarmSoundUri.value?.let(::add)
+            AppSettings.getInstance(context).timerSoundUri.value?.let(::add)
             AlarmRepository.getInstance(context).alarms.value.forEach { alarm -> alarm.soundUri?.let(::add) }
         }
         val resolver = context.contentResolver

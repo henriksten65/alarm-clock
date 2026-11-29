@@ -148,4 +148,7 @@
     <string name="battery_restricted">Battery use is restricted for this app: timers may not ring on time</string>
     <string name="sound_reset_title">Alarm sound not found</string>
     <string name="sound_reset_text">An audio file from your old phone can\'t be played here, so the default alarm sound is used</string>
+    <string name="timer_sound">Timer sound</string>
+    <string name="same_as_alarm_sound">Same as the alarm sound</string>
+    <string name="use_alarm_sound">Use alarm sound</string>
 </resources>

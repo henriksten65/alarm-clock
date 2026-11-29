@@ -389,6 +389,9 @@ class AlarmListScreenTest {
         assertEquals(ThemeMode.DARK, TestSupport.settings.themeMode.value)
 
         compose.onNodeWithText("Default alarm sound").performScrollTo().assertExists()
+        compose.onNodeWithText("Timer sound").performScrollTo().assertExists()
+        compose.onNodeWithText("Same as the alarm sound").assertExists()
+        compose.onNodeWithText("Use alarm sound").assertDoesNotExist()
         settle()
         compose.onNodeWithText("Done").performClick()
         settle()

@@ -68,6 +68,15 @@ class AppSettings private constructor(context: Context) {
         prefs.edit { putString(KEY_ALARM_SOUND, uri) }
     }
 
+    /** Sound played when a timer ends: a ringtone or audio-file URI, or null for the same sound as alarms. */
+    private val _timerSoundUri = MutableStateFlow(prefs.getString(KEY_TIMER_SOUND, null))
+    val timerSoundUri: StateFlow<String?> = _timerSoundUri.asStateFlow()
+
+    fun setTimerSoundUri(uri: String?) {
+        _timerSoundUri.value = uri
+        prefs.edit { putString(KEY_TIMER_SOUND, uri) }
+    }
+
     /** How long Snooze waits before the alarm rings again. */
     private val _snoozeMinutes = MutableStateFlow(prefs.getInt(KEY_SNOOZE_MINUTES, DEFAULT_SNOOZE_MINUTES))
     val snoozeMinutes: StateFlow<Int> = _snoozeMinutes.asStateFlow()
@@ -163,6 +172,7 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_TIME_ENTRY_MODE = "time_entry_mode"
         private const val KEY_KEYBOARD_24_HOUR = "keyboard_24_hour"
         private const val KEY_ALARM_SOUND = "alarm_sound_uri"
+        private const val KEY_TIMER_SOUND = "timer_sound_uri"
         private const val KEY_SNOOZE_MINUTES = "snooze_minutes"
         private const val KEY_AUTO_STOP_MINUTES = "auto_stop_minutes"
         private const val KEY_VIBRATE = "vibrate"

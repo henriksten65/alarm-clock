@@ -151,4 +151,7 @@
     <string name="battery_restricted">El uso de batería está restringido para esta app: puede que los temporizadores no suenen a tiempo</string>
     <string name="sound_reset_title">No se encontró el sonido de alarma</string>
     <string name="sound_reset_text">Un archivo de audio de tu antiguo teléfono no se puede reproducir aquí, así que se usa el sonido de alarma predeterminado</string>
+    <string name="timer_sound">Sonido del temporizador</string>
+    <string name="same_as_alarm_sound">El mismo que el de la alarma</string>
+    <string name="use_alarm_sound">Usar el sonido de alarma</string>
 </resources>

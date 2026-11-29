@@ -90,7 +90,7 @@ class AlarmService : Service() {
             },
         )
 
-        startRinging(alarm)
+        startRinging(ringing, alarm)
 
         // Don't ring forever if nobody is around.
         autoStopMinutes = AppSettings.getInstance(this).autoStopMinutes.value
@@ -125,12 +125,13 @@ class AlarmService : Service() {
     private fun ringingTogether(): List<Ringing> =
         _ringingTimers.value.map { Ringing.Timer(it) }.ifEmpty { listOfNotNull(_ringing.value) }
 
-    private fun startRinging(alarm: Alarm?) {
+    private fun startRinging(ringing: Ringing, alarm: Alarm?) {
         if (!sound.isPlaying) {
-            // The alarm's own sound or the one from the settings.
+            // The alarm's own sound, or the timer sound, or else the alarm sound from the settings.
             val settings = AppSettings.getInstance(this)
+            val own = if (ringing is Ringing.Timer) settings.timerSoundUri.value else alarm?.soundUri
             sound.play(
-                (alarm?.soundUri ?: settings.alarmSoundUri.value)?.let(Uri::parse),
+                (own ?: settings.alarmSoundUri.value)?.let(Uri::parse),
                 gradually = settings.gradualVolume.value && !takingOver,
             )
         }

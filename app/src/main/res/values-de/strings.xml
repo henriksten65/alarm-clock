@@ -149,4 +149,7 @@
     <string name="battery_restricted">Die Akkunutzung dieser App ist eingeschränkt: Timer klingeln eventuell nicht pünktlich</string>
     <string name="sound_reset_title">Weckton nicht gefunden</string>
     <string name="sound_reset_text">Eine Audiodatei von deinem alten Handy kann hier nicht abgespielt werden, daher wird der Standard-Weckton verwendet</string>
+    <string name="timer_sound">Timer-Ton</string>
+    <string name="same_as_alarm_sound">Wie der Weckton</string>
+    <string name="use_alarm_sound">Weckton verwenden</string>
 </resources>

@@ -80,6 +80,9 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
     val keyboard24Hour by settings.keyboard24Hour.collectAsStateWithLifecycle()
     val alarmSoundUri by settings.alarmSoundUri.collectAsStateWithLifecycle()
     val soundTitle = remember(alarmSoundUri) { AlarmSound.title(context, alarmSoundUri) }
+    val timerSoundUri by settings.timerSoundUri.collectAsStateWithLifecycle()
+    val timerSoundTitle = remember(timerSoundUri) { timerSoundUri?.let { AlarmSound.title(context, it) } }
+        ?: stringResource(R.string.same_as_alarm_sound)
     val snoozeMinutes by settings.snoozeMinutes.collectAsStateWithLifecycle()
     val autoStopMinutes by settings.autoStopMinutes.collectAsStateWithLifecycle()
     val vibrate by settings.vibrate.collectAsStateWithLifecycle()
@@ -90,6 +93,7 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
     val showSkipNext by settings.showSkipNext.collectAsStateWithLifecycle()
 
     val pickers = rememberSoundPickers { AlarmSound.choose(context, settings, it) }
+    val timerPickers = rememberSoundPickers { AlarmSound.chooseForTimers(context, settings, it) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -138,6 +142,28 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
                     }
                 }
                 SettingsHint(R.string.alarm_sound_hint)
+
+                HorizontalDivider(Modifier.padding(vertical = 16.dp))
+
+                SettingsTitle(R.string.timer_sound)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(timerSoundTitle, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    SoundPreviewButton(timerSoundUri ?: alarmSoundUri)
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    // No "Default" entry in the picker: here "default" is the alarm sound, the button below.
+                    OutlinedButton(onClick = { timerPickers.phoneSound(AlarmSound.pickerIntent(context, timerSoundUri, showDefault = false, titleRes = R.string.timer_sound)) }) {
+                        Text(stringResource(R.string.phone_sounds))
+                    }
+                    OutlinedButton(onClick = timerPickers.audioFile) {
+                        Text(stringResource(R.string.audio_file))
+                    }
+                    if (timerSoundUri != null) {
+                        OutlinedButton(onClick = { settings.setTimerSoundUri(null) }) {
+                            Text(stringResource(R.string.use_alarm_sound))
+                        }
+                    }
+                }
 
                 HorizontalDivider(Modifier.padding(vertical = 16.dp))
 

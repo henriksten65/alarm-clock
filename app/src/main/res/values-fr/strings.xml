@@ -151,4 +151,7 @@
     <string name="battery_restricted">L\'utilisation de la batterie est limitée pour cette appli : les minuteurs risquent de ne pas sonner à l\'heure</string>
     <string name="sound_reset_title">Son d\'alarme introuvable</string>
     <string name="sound_reset_text">Un fichier audio de votre ancien téléphone ne peut pas être lu ici, le son d\'alarme par défaut est donc utilisé</string>
+    <string name="timer_sound">Son du minuteur</string>
+    <string name="same_as_alarm_sound">Identique au son d\'alarme</string>
+    <string name="use_alarm_sound">Utiliser le son d\'alarme</string>
 </resources>

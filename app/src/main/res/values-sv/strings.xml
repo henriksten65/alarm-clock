@@ -149,4 +149,7 @@
     <string name="battery_restricted">Batterianvändningen är begränsad för appen: timrar kanske inte ringer i tid</string>
     <string name="sound_reset_title">Alarmljudet hittades inte</string>
     <string name="sound_reset_text">En ljudfil från din gamla telefon kan inte spelas här, så standardljudet för alarm används</string>
+    <string name="timer_sound">Timerljud</string>
+    <string name="same_as_alarm_sound">Samma som alarmljudet</string>
+    <string name="use_alarm_sound">Använd alarmljudet</string>
 </resources>

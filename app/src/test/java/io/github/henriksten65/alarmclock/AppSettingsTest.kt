@@ -21,6 +21,7 @@ class AppSettingsTest {
         assertEquals(TimeEntryMode.DIAL, settings.timeEntryMode.value)
         assertFalse(settings.keyboard24Hour.value)
         assertNull(settings.alarmSoundUri.value)
+        assertNull(settings.timerSoundUri.value) // Same as the alarm sound.
         assertEquals(10, settings.snoozeMinutes.value)
         assertEquals(10, settings.autoStopMinutes.value)
         assertTrue(settings.vibrate.value)
@@ -35,6 +36,7 @@ class AppSettingsTest {
             setTimeEntryMode(TimeEntryMode.KEYBOARD)
             setKeyboard24Hour(true)
             setAlarmSoundUri("content://media/audio/5")
+            setTimerSoundUri("content://media/audio/6")
             setSnoozeMinutes(5)
             setAutoStopMinutes(20)
             setVibrate(false)
@@ -50,6 +52,7 @@ class AppSettingsTest {
             assertEquals(TimeEntryMode.KEYBOARD, timeEntryMode.value)
             assertTrue(keyboard24Hour.value)
             assertEquals("content://media/audio/5", alarmSoundUri.value)
+            assertEquals("content://media/audio/6", timerSoundUri.value)
             assertEquals(5, snoozeMinutes.value)
             assertEquals(20, autoStopMinutes.value)
             assertFalse(vibrate.value)
