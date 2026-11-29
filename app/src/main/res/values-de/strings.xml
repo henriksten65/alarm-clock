@@ -146,4 +146,6 @@
     <string name="times_up_named">Zeit abgelaufen: %1$s</string>
     <string name="named_timer_paused">%1$s pausiert</string>
     <string name="missed_timer_lost">Der Wecker des Timers ging verloren (die App wurde beendet)</string>
+    <string name="sound_reset_title">Weckton nicht gefunden</string>
+    <string name="sound_reset_text">Eine Audiodatei von deinem alten Handy kann hier nicht abgespielt werden, daher wird der Standard-Weckton verwendet</string>
 </resources>

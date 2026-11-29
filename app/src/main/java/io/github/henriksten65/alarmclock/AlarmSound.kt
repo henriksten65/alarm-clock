@@ -70,6 +70,33 @@ object AlarmSound {
     }
 
     /**
+     * An audio file picked on another phone (restored from a backup) can't be read here: its read
+     * permission didn't come along. Those alarms and the settings go back to the default sound,
+     * and a notification says so, instead of quietly playing another sound. Returns how many changed.
+     */
+    fun resetUnreadable(context: Context): Int {
+        val readable = context.contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
+        // A picked file's URI looks like content://<provider>/document/… (or /tree/…/document/…). Checked by
+        // its form, not DocumentsContract.isDocumentUri: that's false when the provider (e.g. a cloud app)
+        // isn't on this phone, which is just when the file can't be played.
+        fun unreadable(uri: String?) = uri != null && uri !in readable &&
+            uri.toUri().let { it.scheme == "content" && it.pathSegments.firstOrNull() in setOf("document", "tree") }
+        var changed = 0
+        val settings = AppSettings.getInstance(context)
+        if (unreadable(settings.alarmSoundUri.value)) {
+            settings.setAlarmSoundUri(null)
+            changed++
+        }
+        val repository = AlarmRepository.getInstance(context)
+        repository.alarms.value.filter { unreadable(it.soundUri) }.forEach {
+            repository.upsert(it.copy(soundUri = null))
+            changed++
+        }
+        if (changed > 0) AlarmService.notifySoundsReset(context)
+        return changed
+    }
+
+    /**
      * Gives back the read permission for audio files that neither the settings nor any alarm use
      * any more. Called when the app starts rather than on every change, so "Undo" after deleting
      * an alarm, or cancelling the edit dialog, can't leave an alarm with a file it can't read.

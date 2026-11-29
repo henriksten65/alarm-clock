@@ -148,4 +148,6 @@
     <string name="times_up_named">Tempo esgotado: %1$s</string>
     <string name="named_timer_paused">%1$s em pausa</string>
     <string name="missed_timer_lost">O alarme do temporizador perdeu-se (a app foi parada)</string>
+    <string name="sound_reset_title">Som de alarme não encontrado</string>
+    <string name="sound_reset_text">Um ficheiro de áudio do seu telemóvel antigo não pode ser tocado aqui, por isso é usado o som de alarme predefinido</string>
 </resources>

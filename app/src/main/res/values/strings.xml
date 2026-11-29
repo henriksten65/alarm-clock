@@ -145,4 +145,6 @@
     <string name="times_up_named">Time\'s up: %1$s</string>
     <string name="named_timer_paused">%1$s paused</string>
     <string name="missed_timer_lost">The timer\'s alarm was lost (the app was stopped)</string>
+    <string name="sound_reset_title">Alarm sound not found</string>
+    <string name="sound_reset_text">An audio file from your old phone can\'t be played here, so the default alarm sound is used</string>
 </resources>

@@ -26,6 +26,20 @@ class AlarmHealthTest {
     fun setUp() = TestSupport.resetAppState()
 
     @Test
+    fun aSoundFileFromAnotherPhoneGoesBackToTheDefault() {
+        val file = "content://com.android.externalstorage.documents/document/primary%3Aalarm.mp3"
+        TestSupport.settings.setAlarmSoundUri(file)
+        TestSupport.repository.upsert(Alarm(id = 1, hour = 7, minute = 0, soundUri = file))
+        TestSupport.repository.upsert(Alarm(id = 2, hour = 8, minute = 0, soundUri = "content://media/internal/audio/media/5"))
+        assertEquals(2, AlarmSound.resetUnreadable(context))
+        assertEquals(null, TestSupport.settings.alarmSoundUri.value)
+        assertEquals(null, TestSupport.repository.get(1)!!.soundUri)
+        assertEquals("content://media/internal/audio/media/5", TestSupport.repository.get(2)!!.soundUri)
+        val notice = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertEquals("Alarm sound not found", shadowOf(notice).contentTitle)
+    }
+
+    @Test
     fun notificationsBlocked() {
         AlarmService.createNotificationChannel(context)
         assertFalse(AlarmHealth.notificationsBlocked(context))

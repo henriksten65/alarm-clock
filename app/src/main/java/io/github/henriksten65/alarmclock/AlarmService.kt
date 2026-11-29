@@ -388,6 +388,14 @@ class AlarmService : Service() {
             postMissed(context, NotificationTag.MISSED_ALARM, alarm.id, R.drawable.ic_alarm, context.getString(R.string.missed_alarm, what), text)
         }
 
+        /** "Alarm sound not found": see [AlarmSound.resetUnreadable]. */
+        fun notifySoundsReset(context: Context) {
+            postMissed(
+                context, NotificationTag.SOUND_RESET, 0, R.drawable.ic_alarm,
+                context.getString(R.string.sound_reset_title), context.getString(R.string.sound_reset_text),
+            )
+        }
+
         private fun postMissed(context: Context, tag: String, id: Int, icon: Int, title: String, text: String) {
             createNotificationChannel(context)
             val notification = NotificationCompat.Builder(context, MISSED_CHANNEL_ID)

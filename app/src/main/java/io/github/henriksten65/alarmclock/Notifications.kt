@@ -24,6 +24,7 @@ internal object NotificationTag {
     const val UPCOMING = "upcoming"
     const val TIMER = "timer"
     const val STOPWATCH = "stopwatch"
+    const val SOUND_RESET = "sound_reset"
 }
 
 /** Posts [notification]; does nothing when notifications are off (the app already shows a banner about that). */
