@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 /** The alarm list, cards and warning banners don't get wider than this (tablets, landscape). */
@@ -28,15 +31,23 @@ internal val SHORT_WINDOW_HEIGHT = 480.dp
 internal fun isShortWindow(): Boolean =
     with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < SHORT_WINDOW_HEIGHT
 
-/** [SystemClock.elapsedRealtime], updated every [intervalMillis] while [ticking]. */
+/**
+ * [SystemClock.elapsedRealtime], updated every [intervalMillis] while [ticking] and the screen is
+ * visible: stopped while the app is in the background, where nothing is drawn but the loop kept
+ * waking the phone (up to 32 times a second for a running stopwatch).
+ */
 @Composable
 internal fun rememberElapsedNow(ticking: Boolean, intervalMillis: Long): Long {
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(ticking) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(ticking, lifecycle) {
         now = SystemClock.elapsedRealtime()
-        while (ticking) {
-            delay(intervalMillis)
-            now = SystemClock.elapsedRealtime()
+        if (!ticking) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = SystemClock.elapsedRealtime()
+                delay(intervalMillis)
+            }
         }
     }
     return now
