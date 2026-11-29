@@ -1,0 +1,148 @@
+# Changelog
+
+What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
+[GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
+
+## 3.14
+
+New:
+- **Timer presets**: tap a saved length to start a timer with it.
+- **Hold to dismiss** (Settings → Ringing): Dismiss has to be held, so it isn't hit half asleep.
+- **Gradually louder** is on by default: the alarm starts quiet and reaches full volume in 30 s.
+- The Snooze button says when the alarm rings again ("Rings again at 07:40").
+- The "Upcoming alarm" notification says "tomorrow 00:05" for an alarm after midnight.
+- The alarm list warns when battery use is restricted for the app.
+
+Ringing is more reliable:
+- Other audio pauses while an alarm rings. During a phone call the alarm plays quietly instead of not at all.
+- If Android stops the ringing alarm, it starts again, and still stops at "Stop ringing after".
+- An alarm that takes over from another plays its own sound, at full volume.
+- Alarms in the hour skipped when the clocks go forward ring at the right time and show the right time.
+- Alarms and timers are registered again when the app opens, e.g. after a force stop or restoring a backup.
+- When Android doesn't allow an alarm or timer to ring, you get a notification saying so instead of a crash.
+- A timer whose alarm was lost gets a "Missed timer" notification instead of resetting silently.
+- After restoring a backup on a new phone, alarms with an audio file from the old phone go back to the default
+  sound, with a notification saying so. Only alarms, settings and timer presets are backed up.
+- Vibration uses the alarm vibration settings on Android 13 and later.
+- The ring screen closes if the alarm already stopped, and keeps the alarm's or timer's name up to date.
+
+Fixes:
+- Tapping a timer or stopwatch notification opens its tab again.
+- An "Upcoming alarm" notification you swiped away stays away when the app opens.
+- Undo for a deleted alarm still works after switching tabs.
+- Notification channel names follow the phone's language.
+
+## 3.13
+
+- A ringing **timer without a label shows its length** ("Time's up: 5:00 timer")
+
+## 3.12
+
+- All tabs equal: **Back** leaves the app from any tab; the app **reopens on the last used tab**
+
+## 3.11
+
+- **Edit timers** that aren't running (finished, reset or paused)
+
+## 3.10
+
+- Selection highlight on pre-filled keypad digits; "Skip next" can be hidden; sound preview ▶/■; settings gear on the Timer and Stopwatch tabs
+
+## 3.9
+
+- Bigger keys in the typed-time dialog (same as the Timer's); duplicated code consolidated (`Notifications.kt`, `ui/Layout.kt`)
+
+## 3.7
+
+- **Number keypad** setting (calculator layout by default, app keypad in the typed-time dialog); rotating keeps open dialogs and typed text
+
+## 3.6
+
+- **Stopwatch tab**: one stopwatch with Start/Lap/Pause/Resume/Reset, hundredths, laps (lap time + total, newest first), count-up notification with buttons; survives updates, clock changes and reboots
+
+## 3.5
+
+- **Compose upgrade**: Compose BOM 2026.11.01, compileSdk 37.1 (`android-37.1` installed by the user); lint shows no warnings
+
+## 3.4
+
+- **Maintenance**: lint warnings fixed (toUri, mipmap-anydpi, InlinedApi note); Gradle 9.9.2, AGP 9.5.2, lifecycle 2.11.1, Robolectric 4.18.1. Compose BOM kept (2026.11.01 needs compileSdk 37.1)
+
+## 3.3
+
+- **Missed notice on takeover**: when another alarm or timer rings while one rings, the stopped one gets "Missed alarm/timer … — Stopped ringing when a timer/another alarm went off"; a timer that rings until auto-stop gets "Missed timer" too. User decided: finished timers stay in the list; card text colour stays
+
+## 3.2
+
+- **Several timers with labels** (cards, + to add, tap label to rename, × to delete; one notification each); ring screen follows whatever rings now
+
+## 3.1
+
+- New alarm with Keyboard time entry opens on the typed-time dialog with the keypad up (`mkalarm.sh` no longer taps the time)
+
+## 3.0
+
+- **Timer** tab (keypad entry, Pause/Resume/+1 min/Reset, countdown notification in the status bar, rings like an alarm)
+
+## 2.10
+
+- **Upcoming alarm** notification from 2 h before (status-bar icon, Dismiss skips that ring)
+
+## 2.9
+
+- **targetSdk 37** (Android 16/17 behaviour changes checked: background audio, predictive back)
+
+## 2.8
+
+- **Library upgrade**: AGP 9.5.1, Gradle 9.8.2, Kotlin 2.4.21, Compose BOM 2026.09.00, AndroidX, compileSdk 37
+
+## 2.7
+
+- **Translations**: Swedish, German, French, Spanish, Portuguese; per-app language on Android 13+; long button texts on cards wrap
+
+## 2.6
+
+- **Screens**: dialogs scroll and survive rotation, landscape top-bar "Add", tablet width cap, large-text wrapping, 48 dp day touch targets, screen-reader names on switch/delete
+
+## 2.5
+
+- **Automated tests** (147, `./gradlew testDebugUnitTest`); day buttons sized explicitly; keyboard focus requested inside the time dialog
+
+## 2.4
+
+- Settings → **Appearance**: same as phone (default), light, dark
+
+## 2.3
+
+- "Skip next" for repeating alarms (`Alarm.skippedAt`); cards refresh every minute
+
+## 2.2
+
+- Ready for installing directly: app id `io.github.henriksten65.alarmclock`, release signing, R8 minify + resource shrinking, debug builds get `.debug`
+
+## 2.1
+
+- Settings → Ringing (snooze length, stop-ringing-after, vibrate); sound per alarm; ringing service type `systemExempted` on 14+ (boot-window crash fix); alarms missed while the phone was off ring late or notify
+
+## 2.0
+
+- Undo after deleting an alarm (15 s snackbar; ids never reused)
+- "Next alarm: tomorrow 07:30 · in 9 h 20 min" summary
+- "Missed alarm" notification when an alarm rings 10 min undismissed
+- Back on the ring screen doesn't hide a ringing alarm (shows a hint)
+
+## 1.3
+
+- **Direct Boot** (rings after a reboot before unlock); **ringing alarm can always be stopped from the app** (Ringing card, app opens the ring screen); **warning banners** (exact alarms, notifications off, full-screen alerts off, alarm volume at its lowest, Do Not Disturb silencing alarms); **visible, cancellable, persistent snooze**
+
+## 1.2
+
+- **Weekday selection** per alarm (replaces "repeat daily", with migration); **alarm sound setting** (system alarm sounds or any audio file)
+
+## 1.1
+
+- Settings dialog (gear icon); time entry by **clock dial** or **typing digits on the number keypad**; "Typed times use 24-hour clock" setting
+
+## 1.0
+
+- Base app: alarm list, add/edit, label, daily repeat, `setAlarmClock` exact alarms, foreground ringing service, full-screen ring screen over lock screen, snooze/dismiss, reschedule on boot/time change

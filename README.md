@@ -90,7 +90,9 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   app updates, clock changes and reboots
 - Warning banners (with a button to fix it) when something would stop alarms from being seen or
   heard: exact alarms not allowed, notifications off, full-screen alerts off (Android 14+),
-  alarm volume at its lowest, Do Not Disturb silencing alarms
+  alarm volume at its lowest, Do Not Disturb silencing alarms, battery use restricted for the app
+- After restoring a backup on a new phone, an audio file picked on the old phone can't be read: those
+  alarms go back to the default sound, and a notification says so
 
 ### Languages
 
@@ -201,7 +203,15 @@ Console if you ever publish it.
 
 ## Automated tests
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 307 tests on the
+What changed in each version: [`CHANGELOG.md`](CHANGELOG.md).
+
+`tools/emulator/smoke.sh` checks the debug build on a running emulator in about a minute: it installs it,
+opens every tab, lets a 5-second timer ring (ring screen and sound) and stops it. It clears the debug app's
+data before and after.
+
+Lint treats warnings as errors (newer-version checks are left to Dependabot).
+
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 313 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |
