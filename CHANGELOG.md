@@ -3,6 +3,17 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
+## 3.16
+
+- Alarms and timers keep the phone awake until their sound plays, so a phone with the screen off
+  can't fall asleep in between (most noticeable with full-screen alerts turned off).
+- If Android stops the app right after one alarm took over from another, only the newer one rings
+  again (before, the older one rang briefly too and was reported missed twice).
+- A running timer or stopwatch no longer wakes the phone many times a second while the app is in the
+  background.
+- No false "Missed alarm — the phone was off" after a reboot when an alarm couldn't be scheduled.
+- CI also builds the release APK.
+
 ## 3.15
 
 - **Timers that end together ring together**: "Time's up: Eggs, Tea", one Stop for all, +1 min starts each

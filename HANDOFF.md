@@ -58,6 +58,8 @@ asks for features one at a time, tests them in the emulator, and then says
   (timer presets, hold to dismiss, ringing reliability, the fourth round; see `CHANGELOG.md`); 313 tests.
 - **Version 3.15** (`versionCode 31`), tagged `v3.15` and released 2026-11-29: the fifth review
   round (timers ringing together, Timer sound, per-alarm snooze, CI smoke job; see `CHANGELOG.md`); 332 tests.
+- **Version 3.16** (`versionCode 32`), tagged `v3.16` and released 2026-11-29: the sixth review round (wake lock,
+  redelivery after a takeover, background ticking, stale due time, CI release build); 335 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a
@@ -117,9 +119,17 @@ asks for features one at a time, tests them in the emulator, and then says
   below). Checked on the Android 17 emulator: two timers ringing together, +1 min, the Timer sound picker, the
   snooze menu, smoke test. 332 tests. The CI emulator has a small 320x640 screen (Start is below the timer
   keypad), so `ui.py tap` scrolls down to find a button and `smoke.sh` prints the screen when it fails.
-- GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.15` (latest); see §3 for how they're made.
+- **Sixth review round (2026-11-29, version 3.16):** `RingWakeLock` (partial wake lock from `AlarmService.ring()`
+  until the service stops, 60 s timeout) + `MediaPlayer.setWakeMode`; `AlarmService` calls
+  `stopSelfResult(previous startId)` after a takeover, so `START_REDELIVER_INTENT` doesn't replay the replaced ring
+  (checked with `kill -9` on the emulator: only start 2 redelivered, one "Missed" notice; Robolectric marks the
+  service stopped on any `stopSelfResult`, real Android doesn't); `rememberElapsedNow` ticks under
+  `repeatOnLifecycle(STARTED)` (a `withFrameMillis` loop made Compose tests never idle); a failed `schedule()`
+  forgets the old due time (not checked on a device: Robolectric can't throw there); CI runs `assembleRelease`. 335 tests.
+- GitHub Releases with the signed APK are kept for the **last three versions only** (older ones deleted
+  2026-11-29 at the user's request; the git tags stay); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **332**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **335**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Version history: **`CHANGELOG.md`** (moved out of this file 2026-11-29). The 3.8 keypad easter egg is left
