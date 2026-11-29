@@ -16,6 +16,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +30,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.henriksten65.alarmclock.AlarmService
 import io.github.henriksten65.alarmclock.AlarmSound
 import io.github.henriksten65.alarmclock.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * [AlarmSound.title] of [soundUri], looked up in the background: it asks the file's app (a cloud
+ * app can be slow), which mustn't hold up drawing the dialog. "…" until it's known; the default
+ * sound's name (null) needs no lookup.
+ */
+@Composable
+internal fun rememberSoundTitle(soundUri: String?): String {
+    val context = LocalContext.current
+    if (soundUri == null) return remember(context) { AlarmSound.title(context, null) }
+    val title by produceState("…", soundUri) {
+        value = withContext(Dispatchers.IO) { AlarmSound.title(context, soundUri) }
+    }
+    return title
+}
 
 /** How long a preview plays at most, so a long song doesn't keep going. */
 internal const val PREVIEW_MILLIS = 15_000L

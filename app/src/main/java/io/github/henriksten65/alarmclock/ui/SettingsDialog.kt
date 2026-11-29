@@ -79,10 +79,9 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
     val timeEntryMode by settings.timeEntryMode.collectAsStateWithLifecycle()
     val keyboard24Hour by settings.keyboard24Hour.collectAsStateWithLifecycle()
     val alarmSoundUri by settings.alarmSoundUri.collectAsStateWithLifecycle()
-    val soundTitle = remember(alarmSoundUri) { AlarmSound.title(context, alarmSoundUri) }
+    val soundTitle = rememberSoundTitle(alarmSoundUri)
     val timerSoundUri by settings.timerSoundUri.collectAsStateWithLifecycle()
-    val timerSoundTitle = remember(timerSoundUri) { timerSoundUri?.let { AlarmSound.title(context, it) } }
-        ?: stringResource(R.string.same_as_alarm_sound)
+    val timerSoundTitle = if (timerSoundUri == null) stringResource(R.string.same_as_alarm_sound) else rememberSoundTitle(timerSoundUri)
     val snoozeMinutes by settings.snoozeMinutes.collectAsStateWithLifecycle()
     val autoStopMinutes by settings.autoStopMinutes.collectAsStateWithLifecycle()
     val vibrate by settings.vibrate.collectAsStateWithLifecycle()

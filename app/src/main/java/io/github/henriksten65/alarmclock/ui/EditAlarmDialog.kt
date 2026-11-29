@@ -138,13 +138,9 @@ private fun AlarmSoundChooser(soundUri: String?, defaultSoundUri: String?, onCha
     val context = LocalContext.current
     val resources = LocalResources.current
     var menuOpen by remember { mutableStateOf(false) }
-    val title = remember(soundUri, defaultSoundUri, resources) {
-        if (soundUri != null) {
-            AlarmSound.title(context, soundUri)
-        } else {
-            resources.getString(R.string.sound_default, AlarmSound.title(context, defaultSoundUri))
-        }
-    }
+    val ownTitle = rememberSoundTitle(soundUri)
+    val defaultTitle = rememberSoundTitle(defaultSoundUri)
+    val title = if (soundUri != null) ownTitle else resources.getString(R.string.sound_default, defaultTitle)
     val pickers = rememberSoundPickers { uri -> uri?.let { AlarmSound.accept(context, it)?.let { picked -> onChange(picked.uri) } } }
 
     Column {
