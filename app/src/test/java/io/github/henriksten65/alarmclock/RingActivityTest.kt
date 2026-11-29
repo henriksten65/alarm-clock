@@ -51,6 +51,13 @@ class RingActivityTest {
     }
 
     @Test
+    fun closesWhenNothingRingsAnyMore() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        TestSupport.setRingingAlarmId(null)
+        assertTrue(launch(1).isFinishing())
+    }
+
+    @Test
     fun showsTheLabelAndSnoozeLength() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0, label = "Work"))
         TestSupport.settings.setSnoozeMinutes(5)

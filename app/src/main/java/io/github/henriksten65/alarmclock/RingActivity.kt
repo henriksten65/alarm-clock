@@ -58,6 +58,13 @@ class RingActivity : ComponentActivity() {
         render(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The alarm may have stopped before this screen could hear about it (e.g. it timed out just
+        // as its notification was tapped): then there's nothing to snooze or stop, so close.
+        if (AlarmService.ringingAlarmId.value == null) finish()
+    }
+
     override fun onDestroy() {
         unregisterReceiver(stoppedReceiver)
         super.onDestroy()
@@ -72,7 +79,7 @@ class RingActivity : ComponentActivity() {
             AlarmClockTheme {
                 val timerId = Timer.timerIdOf(alarmId)
                 if (timerId != null) {
-                    val timer = Timer.get(this, timerId)
+                    val timer = Timer.timers(this).collectAsState().value.firstOrNull { it.id == timerId }
                     RingScreen(
                         label = timer?.let { getString(R.string.times_up_named, Timer.displayName(this, it)) } ?: getString(R.string.times_up),
                         icon = R.drawable.ic_timer,
@@ -88,7 +95,7 @@ class RingActivity : ComponentActivity() {
                         },
                     )
                 } else {
-                    val alarm = AlarmRepository.getInstance(this).get(alarmId)
+                    val alarm = AlarmRepository.getInstance(this).alarms.collectAsState().value.firstOrNull { it.id == alarmId }
                     RingScreen(
                         label = alarm?.label.orEmpty(),
                         onSnooze = {
