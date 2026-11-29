@@ -28,6 +28,8 @@ object AlarmScheduler {
             UpcomingAlarm.schedule(context, alarm, triggerAtMillis)
             true
         } catch (e: SecurityException) {
+            // Not scheduled: an older due time left here would later read as "missed while the phone was off".
+            forgetDueTime(context, alarm.id)
             false
         }
     }
