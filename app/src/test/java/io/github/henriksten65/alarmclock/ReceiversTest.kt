@@ -132,6 +132,7 @@ class ReceiversTest {
     @Test
     fun snoozeActionSnoozes() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0, enabled = false))
+        TestSupport.setRingingAlarmId(1)
         receive(AlarmReceiver.ACTION_SNOOZE, 1)
         assertTrue(repo.get(1)!!.isSnoozed())
         assertEquals(AlarmService::class.java.name, app.nextStoppedService?.component?.className)
@@ -140,9 +141,21 @@ class ReceiversTest {
     @Test
     fun dismissActionStopsRingingAndChangesNothingElse() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY))
+        TestSupport.setRingingAlarmId(1)
         receive(AlarmReceiver.ACTION_DISMISS, 1)
         assertEquals(AlarmService::class.java.name, app.nextStoppedService?.component?.className)
         assertEquals(Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY), repo.get(1))
+    }
+
+    @Test
+    fun aLateTapOnTheOldAlarmsButtonsLeavesTheNewOneRinging() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        repo.upsert(Alarm(id = 2, hour = 7, minute = 5))
+        TestSupport.setRingingAlarmId(2) // Took over from alarm 1.
+        receive(AlarmReceiver.ACTION_DISMISS, 1)
+        receive(AlarmReceiver.ACTION_SNOOZE, 1)
+        assertNull(app.nextStoppedService)
+        assertFalse(repo.get(1)!!.isSnoozed())
     }
 
     // --- BootReceiver ---
