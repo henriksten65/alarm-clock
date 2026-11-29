@@ -257,6 +257,15 @@ class AlarmSchedulerTest {
     }
 
     @Test
+    fun anAlarmWithItsOwnSnoozeLengthUsesIt() {
+        TestSupport.settings.setSnoozeMinutes(5)
+        add(Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, snoozeMinutes = 15))
+        val before = now()
+        AlarmScheduler.snooze(context, 1)
+        assertTrue(repo.get(1)!!.snoozedUntil in before + 15 * minute..now() + 15 * minute)
+    }
+
+    @Test
     fun cancellingTheSnoozeOfARepeatingAlarmGoesBackToItsSchedule() {
         add(Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY))
         AlarmScheduler.snooze(context, 1)

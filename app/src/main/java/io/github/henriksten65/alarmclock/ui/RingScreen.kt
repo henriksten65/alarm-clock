@@ -60,9 +60,11 @@ fun RingScreen(
     @DrawableRes icon: Int = R.drawable.ic_alarm,
     dismissText: String = stringResource(R.string.dismiss),
     snoozeText: String? = null,
+    /** The alarm's own snooze length, or null for the one from the settings. */
+    snoozeMinutes: Int? = null,
 ) {
     val context = LocalContext.current
-    val snoozeMinutes = remember { AppSettings.getInstance(context).snoozeMinutes.value }
+    val snoozeLength = remember(snoozeMinutes) { snoozeMinutes ?: AppSettings.getInstance(context).snoozeMinutes.value }
     val holdToDismiss = remember { AppSettings.getInstance(context).holdToDismiss.value }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -108,9 +110,9 @@ fun RingScreen(
                 } else {
                     // "Snooze 10 min" and, below it, when that would ring again.
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.snooze_minutes, snoozeMinutes))
+                        Text(stringResource(R.string.snooze_minutes, snoozeLength))
                         Text(
-                            stringResource(R.string.snooze_rings_again_at, formatTime(context, now + snoozeMinutes * 60_000L)),
+                            stringResource(R.string.snooze_rings_again_at, formatTime(context, now + snoozeLength * 60_000L)),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

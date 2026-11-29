@@ -86,12 +86,13 @@ object AlarmScheduler {
             true
         }
 
-    /** Stops the ringing alarm and rings again after the snooze length from the settings. */
+    /** Stops the ringing alarm and rings again after its snooze length (its own, or the one from the settings). */
     fun snooze(context: Context, alarmId: Int) {
         val repository = AlarmRepository.getInstance(context)
         repository.get(alarmId)?.let { alarm ->
             // Keep the alarm enabled while snoozed so the user can cancel the snooze with the switch.
-            val until = System.currentTimeMillis() + AppSettings.getInstance(context).snoozeMinutes.value * 60_000L
+            val minutes = alarm.snoozeMinutes ?: AppSettings.getInstance(context).snoozeMinutes.value
+            val until = System.currentTimeMillis() + minutes * 60_000L
             val updated = alarm.copy(enabled = true, snoozedUntil = until)
             repository.upsert(updated)
             schedule(context, updated, until)

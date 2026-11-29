@@ -3,6 +3,11 @@ package io.github.henriksten65.alarmclock.ui
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Icon
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.henriksten65.alarmclock.AppSettings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +63,7 @@ internal fun EditAlarmDialog(
     var label by rememberSaveable(initial.id) { mutableStateOf(initial.label) }
     var days by rememberSaveable(initial.id) { mutableIntStateOf(initial.days) }
     var soundUri by rememberSaveable(initial.id) { mutableStateOf(initial.soundUri) }
+    var snoozeMinutes by rememberSaveable(initial.id) { mutableStateOf(initial.snoozeMinutes) }
 
     // A new alarm with typed times opens straight on the typed-time dialog, so the number
     // keyboard is up without tapping the time first. Saveable, so rotating doesn't reopen it.
@@ -89,6 +95,7 @@ internal fun EditAlarmDialog(
                     )
                 }
                 AlarmSoundChooser(soundUri, defaultSoundUri, onChange = { soundUri = it })
+                SnoozeChooser(snoozeMinutes, onChange = { snoozeMinutes = it })
             }
         },
         confirmButton = {
@@ -98,6 +105,7 @@ internal fun EditAlarmDialog(
                 onSave(
                     initial.copy(
                         hour = hour, minute = minute, label = label.trim(), days = days, soundUri = soundUri,
+                        snoozeMinutes = snoozeMinutes,
                         skippedAt = if (sameSchedule) initial.skippedAt else 0L,
                     ),
                 )
@@ -201,4 +209,40 @@ private fun TimePickerDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+/** "Snooze length   Default (10 min) ▾": the alarm's own snooze length, or the one from the settings. */
+@Composable
+private fun SnoozeChooser(minutes: Int?, onChange: (Int?) -> Unit) {
+    val context = LocalContext.current
+    val defaultMinutes by AppSettings.getInstance(context).snoozeMinutes.collectAsStateWithLifecycle()
+    var menuOpen by remember { mutableStateOf(false) }
+    val defaultText = stringResource(R.string.sound_default, stringResource(R.string.minutes_short, defaultMinutes))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.snooze_length), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Box {
+            TextButton(onClick = { menuOpen = true }) {
+                Text(if (minutes == null) defaultText else stringResource(R.string.minutes_short, minutes))
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(defaultText) },
+                    onClick = {
+                        menuOpen = false
+                        onChange(null)
+                    },
+                )
+                AppSettings.SNOOZE_MINUTE_OPTIONS.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.minutes_short, option)) },
+                        onClick = {
+                            menuOpen = false
+                            onChange(option)
+                        },
+                    )
+                }
+            }
+        }
+    }
 }

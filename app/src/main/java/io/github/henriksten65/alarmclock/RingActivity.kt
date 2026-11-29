@@ -102,6 +102,7 @@ class RingActivity : ComponentActivity() {
                     val alarm = AlarmRepository.getInstance(this).alarms.collectAsState().value.firstOrNull { it.id == alarmId }
                     RingScreen(
                         label = alarm?.label.orEmpty(),
+                        snoozeMinutes = alarm?.snoozeMinutes,
                         onSnooze = {
                             AlarmScheduler.snooze(this, alarmId)
                             finish()

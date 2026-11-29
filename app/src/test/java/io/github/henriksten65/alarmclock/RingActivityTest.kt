@@ -67,6 +67,15 @@ class RingActivityTest {
     }
 
     @Test
+    fun showsTheAlarmsOwnSnoozeLength() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0, snoozeMinutes = 20))
+        TestSupport.settings.setSnoozeMinutes(5)
+        TestSupport.setRingingAlarmId(1)
+        launch(1)
+        compose.onNodeWithText("Snooze 20 min").assertExists()
+    }
+
+    @Test
     fun showsTheLabelAndSnoozeLength() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0, label = "Work"))
         TestSupport.settings.setSnoozeMinutes(5)

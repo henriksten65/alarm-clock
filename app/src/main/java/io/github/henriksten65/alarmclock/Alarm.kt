@@ -25,6 +25,8 @@ const val EXTRA_ALARM_ID = "io.github.henriksten65.alarmclock.EXTRA_ALARM_ID"
  *
  * [soundUri] is this alarm's own sound (a ringtone or audio-file URI), or null to use the
  * alarm sound from the settings.
+ *
+ * [snoozeMinutes] is this alarm's own snooze length, or null to use the one from the settings.
  */
 data class Alarm(
     val id: Int,
@@ -36,6 +38,7 @@ data class Alarm(
     val snoozedUntil: Long = 0L,
     val soundUri: String? = null,
     val skippedAt: Long = 0L,
+    val snoozeMinutes: Int? = null,
 ) {
     val repeats: Boolean get() = days != 0
 
@@ -84,6 +87,7 @@ data class Alarm(
         .put("snoozedUntil", snoozedUntil)
         .apply { if (soundUri != null) put("sound", soundUri) }
         .apply { if (skippedAt != 0L) put("skippedAt", skippedAt) }
+        .apply { if (snoozeMinutes != null) put("snooze", snoozeMinutes) }
 
     companion object {
         const val EVERY_DAY = 0b1111111
@@ -110,6 +114,7 @@ data class Alarm(
             snoozedUntil = json.optLong("snoozedUntil", 0L),
             soundUri = json.optString("sound").ifEmpty { null },
             skippedAt = json.optLong("skippedAt", 0L),
+            snoozeMinutes = json.optInt("snooze", 0).takeIf { it > 0 },
         )
     }
 }

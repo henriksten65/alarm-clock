@@ -184,6 +184,22 @@ class AlarmListScreenTest {
     }
 
     @Test
+    fun anAlarmCanHaveItsOwnSnoozeLength() {
+        TestSupport.settings.setSnoozeMinutes(10)
+        add(Alarm(id = 1, hour = 7, minute = 0, label = "Work", days = Alarm.WEEKDAYS))
+        show()
+        compose.onNodeWithText("Work · Weekdays").performClick()
+        settle()
+        compose.onNodeWithText("Default (10 min)").performScrollTo().performClick()
+        settle()
+        compose.onNodeWithText("15 min").performClick()
+        settle()
+        compose.onNodeWithText("Save").performClick()
+        settle()
+        assertEquals(15, repo.get(1)!!.snoozeMinutes)
+    }
+
+    @Test
     fun changingTheDaysDropsASkip() {
         val base = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY)
         add(base.copy(skippedAt = base.nextOccurrenceMillis()))

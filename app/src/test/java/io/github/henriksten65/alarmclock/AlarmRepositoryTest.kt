@@ -55,10 +55,16 @@ class AlarmRepositoryTest {
     }
 
     @Test
+    fun anAlarmSavedBeforeSnoozeLengthsUsesTheSettings() {
+        assertEquals(null, Alarm.fromJson(JSONObject("""{"id":1,"hour":7,"minute":0}""")).snoozeMinutes)
+    }
+
+    @Test
     fun jsonRoundTripKeepsEveryField() {
         val alarm = Alarm(
             id = 7, hour = 6, minute = 45, label = "Work", enabled = false, days = Alarm.WEEKDAYS,
             snoozedUntil = 1_800_000_000_000L, soundUri = "content://media/audio/12", skippedAt = 1_800_000_600_000L,
+            snoozeMinutes = 15,
         )
         assertEquals(alarm, Alarm.fromJson(JSONObject(alarm.toJson().toString())))
     }
