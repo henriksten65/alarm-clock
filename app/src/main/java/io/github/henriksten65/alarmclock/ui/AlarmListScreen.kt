@@ -123,7 +123,9 @@ fun AlarmListScreen(
     var fullScreenBlocked by remember { mutableStateOf(false) }
     var volumeLow by remember { mutableStateOf(false) }
     var dndBlocksAlarms by remember { mutableStateOf(false) }
+    var batteryRestricted by remember { mutableStateOf(false) }
     fun recheck() {
+        batteryRestricted = AlarmHealth.batteryRestricted(context)
         canScheduleExact = AlarmScheduler.canScheduleExactAlarms(context)
         notificationsBlocked = AlarmHealth.notificationsBlocked(context)
         fullScreenBlocked = AlarmHealth.fullScreenBlocked(context)
@@ -235,6 +237,11 @@ fun AlarmListScreen(
             } else if (fullScreenBlocked) {
                 WarningBanner(R.string.full_screen_blocked, R.string.allow) {
                     context.startActivity(AlarmHealth.fullScreenSettingsIntent(context))
+                }
+            }
+            if (batteryRestricted) {
+                WarningBanner(R.string.battery_restricted, R.string.open_settings) {
+                    context.startActivity(AlarmHealth.appSettingsIntent(context))
                 }
             }
             if (dndBlocksAlarms) {

@@ -1,5 +1,6 @@
 package io.github.henriksten65.alarmclock
 
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -62,6 +63,18 @@ object AlarmHealth {
             // Some Do Not Disturb states don't allow apps to change volume; the banner stays up.
         }
     }
+
+    /**
+     * Battery use is set to "Restricted" for the app: Android may then hold back the timers' alarms
+     * and refuse to start ringing from the background.
+     */
+    fun batteryRestricted(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+
+    /** The app's page in the system settings, where battery use is set. */
+    fun appSettingsIntent(context: Context): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
 
     fun notificationSettingsIntent(context: Context): Intent =
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

@@ -148,6 +148,7 @@
     <string name="times_up_named">Temps écoulé : %1$s</string>
     <string name="named_timer_paused">%1$s en pause</string>
     <string name="missed_timer_lost">L\'alarme du minuteur a été perdue (l\'appli a été arrêtée)</string>
+    <string name="battery_restricted">L\'utilisation de la batterie est limitée pour cette appli : les minuteurs risquent de ne pas sonner à l\'heure</string>
     <string name="sound_reset_title">Son d\'alarme introuvable</string>
     <string name="sound_reset_text">Un fichier audio de votre ancien téléphone ne peut pas être lu ici, le son d\'alarme par défaut est donc utilisé</string>
 </resources>

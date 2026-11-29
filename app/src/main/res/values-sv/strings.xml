@@ -146,6 +146,7 @@
     <string name="times_up_named">Tiden är ute: %1$s</string>
     <string name="named_timer_paused">%1$s pausad</string>
     <string name="missed_timer_lost">Timerns alarm försvann (appen stoppades)</string>
+    <string name="battery_restricted">Batterianvändningen är begränsad för appen: timrar kanske inte ringer i tid</string>
     <string name="sound_reset_title">Alarmljudet hittades inte</string>
     <string name="sound_reset_text">En ljudfil från din gamla telefon kan inte spelas här, så standardljudet för alarm används</string>
 </resources>

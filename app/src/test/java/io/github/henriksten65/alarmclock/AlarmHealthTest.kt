@@ -26,6 +26,13 @@ class AlarmHealthTest {
     fun setUp() = TestSupport.resetAppState()
 
     @Test
+    fun batteryRestricted() {
+        assertFalse(AlarmHealth.batteryRestricted(context))
+        shadowOf(context.getSystemService(android.app.ActivityManager::class.java)).setBackgroundRestricted(true)
+        assertTrue(AlarmHealth.batteryRestricted(context))
+    }
+
+    @Test
     fun aSoundFileFromAnotherPhoneGoesBackToTheDefault() {
         val file = "content://com.android.externalstorage.documents/document/primary%3Aalarm.mp3"
         TestSupport.settings.setAlarmSoundUri(file)
