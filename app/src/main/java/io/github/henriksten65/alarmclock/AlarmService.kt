@@ -112,6 +112,7 @@ class AlarmService : Service() {
             ringingTogether().forEach { notifyMissedRing(this, it, why) }
         }
         sound.release()
+        RingWakeLock.release()
         vibrator?.cancel()
         vibrator = null
         _ringing.value = null
@@ -244,6 +245,8 @@ class AlarmService : Service() {
          * "Missed" notification saying so instead of crashing.
          */
         fun ring(context: Context, ringing: Ringing) {
+            // Awake until the service plays the sound (released in onDestroy, or by its timeout).
+            RingWakeLock.acquire(context)
             try {
                 startService(
                     context,
@@ -254,6 +257,7 @@ class AlarmService : Service() {
             } catch (e: IllegalStateException) {
                 Log.w("AlarmService", "Can't ring $ringing", e)
                 notifyMissedRing(context, ringing, context.getString(R.string.missed_no_exact_alarms))
+                RingWakeLock.release()
             }
         }
 

@@ -7,6 +7,7 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Handler
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
@@ -135,6 +136,8 @@ class AlarmPlayer(private val context: Context, private val handler: Handler) {
             try {
                 mediaPlayer.apply {
                     setAudioAttributes(AlarmSound.audioAttributes)
+                    // Keeps the phone awake while it loads and plays (the timeouts and the ramp wait on a Handler).
+                    setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
                     setDataSource(context, sources[nextSource++])
                     isLooping = true
                     setOnPreparedListener { onPrepared(it) }

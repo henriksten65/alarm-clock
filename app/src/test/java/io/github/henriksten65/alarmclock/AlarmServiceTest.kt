@@ -446,4 +446,23 @@ class AlarmServiceTest {
         assertEquals("Missed timer: Tea", missed.contentTitle)
         assertEquals("Rang for 5 minutes without being dismissed", missed.contentText)
     }
+
+    @Test
+    fun keepsThePhoneAwakeFromRingUntilStopped() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        AlarmService.startService = { _, _ -> }
+        AlarmService.ring(context, Ringing.Alarm(1))
+        assertTrue(RingWakeLock.isHeld)
+        start(1).destroy()
+        assertFalse(RingWakeLock.isHeld)
+    }
+
+    @Test
+    fun noWakeLockLeftWhenAndroidRefusesToRing() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        AlarmService.startService = { _, _ -> throw IllegalStateException("not allowed") }
+        AlarmService.ring(context, Ringing.Alarm(1))
+        assertFalse(RingWakeLock.isHeld)
+    }
+
 }

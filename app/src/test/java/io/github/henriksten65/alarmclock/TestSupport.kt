@@ -28,6 +28,7 @@ object TestSupport {
     fun resetAppState() {
         restartProcess()
         setRingingAlarmId(null)
+        RingWakeLock.release()
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
     }
 
