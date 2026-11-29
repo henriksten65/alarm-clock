@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.henriksten65.alarmclock"
         minSdk = 26
         targetSdk = 37
-        versionCode = 32
-        versionName = "3.16"
+        versionCode = 33
+        versionName = "3.17"
     }
 
     base.archivesName = "AlarmClock-${defaultConfig.versionName}"
