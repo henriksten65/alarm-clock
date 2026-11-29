@@ -3,7 +3,7 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
-## Not released yet
+## 3.15
 
 - **Timers that end together ring together**: "Time's up: Eggs, Tea", one Stop for all, +1 min starts each
   again. Before, the second pushed the first out with a "Missed timer" notice.
@@ -12,6 +12,7 @@ What changed in each version of Alarm Clock, newest first. Releases with the sig
 - A Dismiss or Snooze tap on an alarm's notification that arrives after another alarm took over no longer
   stops that one.
 - "Next alarm in …" updates right away when the phone's clock or time zone changes.
+- The smoke test also runs in CI on an Android 14 emulator (pull requests and manual runs).
 
 ## 3.14
 

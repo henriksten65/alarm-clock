@@ -56,6 +56,8 @@ asks for features one at a time, tests them in the emulator, and then says
   ("Time's up: 5:00 timer", notification "5:00 timer", "Missed timer: 5:00"; `Timer.displayName`); 262 tests.
 - **Version 3.14** (`versionCode 30`), tagged `v3.14` and released 2026-11-29: the review rounds since 3.13
   (timer presets, hold to dismiss, ringing reliability, the fourth round; see `CHANGELOG.md`); 313 tests.
+- **Version 3.15** (`versionCode 31`), tagged `v3.15` (2026-11-29, not released on GitHub): the fifth review
+  round (timers ringing together, Timer sound, per-alarm snooze, CI smoke job; see `CHANGELOG.md`); 332 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a
@@ -103,7 +105,7 @@ asks for features one at a time, tests them in the emulator, and then says
   `warningsAsErrors` (version checks off); CI checks the wrapper and caches the Robolectric jars;
   `tools/emulator/smoke.sh`; `CHANGELOG.md`. The "after midnight" Upcoming test no longer depends on the time of
   day (Robolectric doesn't move the wall clock; it uses a zone where it's 23:30). 313 tests.
-- **Fifth review round (2026-11-29, after 3.14; not released):** stale notification taps ignored (`AlarmReceiver`
+- **Fifth review round (2026-11-29, version 3.15):** stale notification taps ignored (`AlarmReceiver`
   checks `AlarmService.ringing`); the alarm list re-reads the time on `TIME_SET`/`TIMEZONE_CHANGED`;
   `OlderAndroidTest` (`@Config(sdk = [...])`; Robolectric's `setAlarmClock` doesn't throw without exact alarms,
   so that refusal is only checked on the Android 12 emulator); `Ringing` sealed type (`Ringing.Alarm` /
@@ -111,9 +113,10 @@ asks for features one at a time, tests them in the emulator, and then says
   (`AlarmService.ringingTimers`, joined names, +1 min restarts all; resetting or deleting one of them stops all,
   as before); `AppSettings.timerSoundUri` (null = alarm sound; picker titled "Timer sound"; the Pixel picker
   ignores "no Default entry"); `Alarm.snoozeMinutes` (JSON "snooze", null = settings); CI `smoke` job
-  (android-emulator-runner, API 34, only `pull_request` / `workflow_dispatch`; **not yet run**: it can only run on
-  GitHub). Checked on the Android 17 emulator: two timers ringing together, +1 min, the Timer sound picker, the
-  snooze menu, smoke test. 332 tests.
+  (android-emulator-runner, API 34, only `pull_request` / `workflow_dispatch`; passed on GitHub after a fix
+  below). Checked on the Android 17 emulator: two timers ringing together, +1 min, the Timer sound picker, the
+  snooze menu, smoke test. 332 tests. The CI emulator has a small 320x640 screen (Start is below the timer
+  keypad), so `ui.py tap` scrolls down to find a button and `smoke.sh` prints the screen when it fails.
 - GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.14` (latest); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
   Since 2.5 there are automated tests (now **332**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
