@@ -147,4 +147,5 @@
     <string name="timer_name">Minuteur %1$s</string>
     <string name="times_up_named">Temps écoulé : %1$s</string>
     <string name="named_timer_paused">%1$s en pause</string>
+    <string name="missed_timer_lost">L\'alarme du minuteur a été perdue (l\'appli a été arrêtée)</string>
 </resources>

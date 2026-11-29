@@ -144,4 +144,5 @@
     <string name="timer_name">%1$s timer</string>
     <string name="times_up_named">Time\'s up: %1$s</string>
     <string name="named_timer_paused">%1$s paused</string>
+    <string name="missed_timer_lost">The timer\'s alarm was lost (the app was stopped)</string>
 </resources>

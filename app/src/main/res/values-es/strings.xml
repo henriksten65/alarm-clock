@@ -147,4 +147,5 @@
     <string name="timer_name">Temporizador %1$s</string>
     <string name="times_up_named">Se acabó el tiempo: %1$s</string>
     <string name="named_timer_paused">%1$s en pausa</string>
+    <string name="missed_timer_lost">Se perdió la alarma del temporizador (la app se detuvo)</string>
 </resources>

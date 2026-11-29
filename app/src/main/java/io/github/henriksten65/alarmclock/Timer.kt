@@ -236,7 +236,12 @@ object Timer {
                     // One that ended long ago without ringing (its alarm was lost, e.g. a force stop) is reset.
                     val overdue = SystemClock.elapsedRealtime() - state.endElapsed
                     val ringLateWindow = AppSettings.getInstance(context).autoStopMinutes.value * 60_000L
-                    if (overdue >= ringLateWindow) reset(context, state.id) else run(context, state, state.remaining())
+                    if (overdue >= ringLateWindow) {
+                        AlarmService.notifyMissedRing(context, ringId(state.id), context.getString(R.string.missed_timer_lost))
+                        reset(context, state.id)
+                    } else {
+                        run(context, state, state.remaining())
+                    }
                 } else {
                     val left = state.endWall - System.currentTimeMillis()
                     val ringLateWindow = AppSettings.getInstance(context).autoStopMinutes.value * 60_000L

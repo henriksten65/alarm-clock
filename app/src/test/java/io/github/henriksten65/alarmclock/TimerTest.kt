@@ -418,6 +418,16 @@ class TimerTest {
     }
 
     @Test
+    fun aTimerWhoseAlarmWasLostLongAgoSaysItWasMissed() {
+        Timer.add(context, minute, "Eggs")
+        ShadowSystemClock.advanceBy(Duration.ofMillis(60 * minute))
+        Timer.restore(context)
+        val missed = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+            .map { shadowOf(it) }.single { it.contentTitle == "Missed timer: Eggs" }
+        assertEquals("The timer's alarm was lost (the app was stopped)", missed.contentText)
+    }
+
+    @Test
     fun afterARebootATimerThatEndedLongAgoIsJustReset() {
         setBootCount(1)
         Timer.add(context, minute)
