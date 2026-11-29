@@ -465,4 +465,15 @@ class AlarmServiceTest {
         assertFalse(RingWakeLock.isHeld)
     }
 
+    @Test
+    fun aTakeOverForgetsTheReplacedStartSoAKillDoesNotRingItAgain() {
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        repo.upsert(Alarm(id = 2, hour = 7, minute = 5))
+        val controller = start(1)
+        assertFalse(shadowOf(controller.get()).isStoppedBySelf)
+        controller.withIntent(Intent().putExtra(EXTRA_ALARM_ID, 2)).startCommand(0, 2)
+        // stopSelfResult(1) forgets start 1. Robolectric records that as "stopped by itself"; Android
+        // keeps the service running while a newer start exists (checked on the emulator).
+        assertTrue(shadowOf(controller.get()).isStoppedBySelf)
+    }
 }

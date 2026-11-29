@@ -52,6 +52,9 @@ class AlarmService : Service() {
     /** True when this ring replaced another that was still ringing: no [AppSettings.gradualVolume]. */
     private var takingOver = false
 
+    /** The start that is ringing now (see [START_REDELIVER_INTENT] in [onStartCommand]). */
+    private var lastStartId = 0
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -68,7 +71,12 @@ class AlarmService : Service() {
             // Play the new alarm's own sound, at full volume: the user is already being woken.
             sound.stop()
             takingOver = true
+            // Android redelivers every start that wasn't stopped, oldest first: after a kill the replaced
+            // one would ring again and be reported missed twice. This forgets the starts up to the last one
+            // (and doesn't stop the service, since a newer start exists).
+            if (lastStartId != 0) stopSelfResult(lastStartId)
         }
+        lastStartId = startId
         _ringingTimers.value = when {
             ringing !is Ringing.Timer -> emptyList()
             joins -> _ringingTimers.value.filterNot { it == ringing.timerId } + ringing.timerId
