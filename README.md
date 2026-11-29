@@ -173,7 +173,8 @@ app/src/main/java/io/github/henriksten65/alarmclock/
   AlarmScheduler.kt   AlarmManager scheduling, cancel, snooze, stop ringing
   AlarmActions.kt     what the alarm list does on save / switch / delete / Undo (no UI)
   TimerPresets.kt     saved timer presets
-  Notifications.kt    notification helpers; a tag per kind of notification
+  Notifications.kt    notification helpers and channels; a tag per kind of notification
+  MissedNotice.kt     the "Missed …" notifications (couldn't ring, taken over, phone off, sound not found)
   Timer.kt            the timers: list + state, their AlarmManager alarms, countdown notifications
   TimerReceiver.kt    timer done + notification buttons (Pause/Resume/+1 min/Reset)
   Stopwatch.kt        the stopwatch: state, laps, count-up notification
@@ -218,7 +219,7 @@ Run workflow), not on every push. With two emulators running, pick one: `ANDROID
 
 Lint treats warnings as errors (newer-version checks are left to Dependabot).
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 335 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 340 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |

@@ -3,6 +3,16 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
+## 3.17
+
+- Android 12/12L with "Alarms & reminders" off: an alarm now gives a "Missed alarm … Couldn't ring"
+  notice at its time instead of nothing, and timers ring again as soon as the permission is allowed.
+- Picking an audio file that the app wouldn't be allowed to keep reading shows a message instead of
+  crashing the app.
+- The edit and settings dialogs no longer wait for a slow (cloud) app to tell a sound's name.
+- Music or a podcast pauses while a sound preview plays.
+- The tests run on Android 16.
+
 ## 3.16
 
 - Alarms and timers keep the phone awake until their sound plays, so a phone with the screen off

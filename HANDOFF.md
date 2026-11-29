@@ -60,6 +60,8 @@ asks for features one at a time, tests them in the emulator, and then says
   round (timers ringing together, Timer sound, per-alarm snooze, CI smoke job; see `CHANGELOG.md`); 332 tests.
 - **Version 3.16** (`versionCode 32`), tagged `v3.16` and released 2026-11-29: the sixth review round (wake lock,
   redelivery after a takeover, background ticking, stale due time, CI release build); 335 tests.
+- **Version 3.17** (`versionCode 33`), tagged `v3.17` and released 2026-11-29: the seventh review round (exact alarms
+  off on Android 12, sound picking, background sound names, preview audio focus, tests on Android 16); 340 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a
@@ -126,10 +128,18 @@ asks for features one at a time, tests them in the emulator, and then says
   service stopped on any `stopSelfResult`, real Android doesn't); `rememberElapsedNow` ticks under
   `repeatOnLifecycle(STARTED)` (a `withFrameMillis` loop made Compose tests never idle); a failed `schedule()`
   forgets the old due time (not checked on a device: Robolectric can't throw there); CI runs `assembleRelease`. 335 tests.
+- **Seventh review round (2026-11-29, version 3.17):** the exact-alarm permission broadcast runs `restoreSchedules`
+  (timers set inexactly meanwhile become exact; checked on Android 12: `window=0` after `appops … allow`, the timer
+  rang from the background); with exact alarms refused `schedule()` sets the alarm with `setAndAllowWhileIdle`
+  and keeps its due time, no "Upcoming" (checked on Android 12: "Missed alarm: 18:52 · Test — Couldn't ring …");
+  `AlarmSound.accept` returns `Picked?` and refuses a file without a persistable grant (toast `sound_not_kept`;
+  the refusal itself is untested, a normal pick checked); `rememberSoundTitle` (Dispatchers.IO);
+  `MissedNotice.kt` + `createNotificationChannels`; TimerScreen closes gone dialogs in effects; the preview takes
+  transient audio focus; Robolectric `sdk=36` (CI cache key includes `robolectric.properties`). 340 tests.
 - GitHub Releases with the signed APK are kept for the **last three versions only** (older ones deleted
   2026-11-29 at the user's request; the git tags stay); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **335**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **340**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Version history: **`CHANGELOG.md`** (moved out of this file 2026-11-29). The 3.8 keypad easter egg is left
@@ -148,7 +158,8 @@ asks for features one at a time, tests them in the emulator, and then says
   snapshot is from 2026-11-18 and a quick boot resets the storage to that day.
 - **Android 12 emulator:** AVD `Android12_API31` (Pixel 5, API 31 Google APIs x86_64, test data only), started
   with `emulator -avd Android12_API31 -no-snapshot-load -port 5556` next to the other one. `avdmanager`
-  (cmdline-tools in the SDK since 2026-11-29) writes new AVDs to `~/.config/.android/avd`; the emulator reads
+  (cmdline-tools in the SDK; both they and the API 31 image had gone from `~/Android/Sdk` and were reinstalled
+  2026-11-29 for 3.17 with `sdkmanager --sdk_root=$HOME/Android/Sdk`) writes new AVDs to `~/.config/.android/avd`; the emulator reads
   `~/.android/avd`, so move them (and fix `path=` in the .ini). With two emulators, set
   `ANDROID_SERIAL=emulator-5556` for adb, `ui.py` and `smoke.sh`.
 
@@ -215,7 +226,7 @@ asks for features one at a time, tests them in the emulator, and then says
 | `UpcomingAlarm.kt` | "Upcoming alarm" notification 2 h before: a second AlarmManager alarm (`setExactAndAllowWhileIdle`, action `UPCOMING`) per alarm, kept in step by `AlarmScheduler.schedule`/`cancel`; posted right away if the alarm is < 2 h away; hidden when it rings; Dismiss → `AlarmScheduler.dismissUpcoming` |
 | `AlarmScheduler.kt` | `setAlarmClock` scheduling, cancel, `rescheduleAll(catchUpMissed)`, `snooze`, `cancelSnooze`, `stopRinging`. Remembers each alarm's due time (`due_times` prefs) to find alarms missed while the phone was off |
 | `AlarmReceiver.kt` | Alarm fired: clears the snooze, reschedules repeating alarms / disables one-time alarms, starts the service. Also handles Snooze/Dismiss actions |
-| `AlarmService.kt` | Foreground service (`systemExempted` on 14+, mediaPlayback before): transient audio focus, sound fallback chain (`prepareAsync`, next sound on error or after `PREPARE_TIMEOUT_MILLIS`), optional volume ramp, vibration, ringing notification with full-screen intent, 10-min auto-stop, **missed-alarm notification**, `ringingAlarmId` StateFlow, notification channels (`ringing_alarms`, `missed_alarms`) |
+| `AlarmService.kt` | Foreground service (`systemExempted` on 14+, mediaPlayback before): transient audio focus, sound fallback chain (`prepareAsync`, next sound on error or after `PREPARE_TIMEOUT_MILLIS`), optional volume ramp, vibration, ringing notification with full-screen intent, 10-min auto-stop, `ringing` / `ringingTimers` StateFlows. The "Missed" notices are in `MissedNotice.kt`, all channels in `createNotificationChannels` (`Notifications.kt`) |
 | `AlarmSound.kt` | Sound picker intent, display name, `accept` (persist read access), `releaseUnused` (at app start) |
 | `AlarmHealth.kt` | Checks + settings intents behind the warning banners |
 | `BootReceiver.kt` | `LOCKED_BOOT_COMPLETED`, `BOOT_COMPLETED`, package replaced, time/timezone change, exact-alarm permission change → `rescheduleAll` |
@@ -370,8 +381,8 @@ Tools used:
   edit dialog forever under Robolectric (random 60 s hangs); now the buttons get an explicit size from
   `BoxWithConstraints`. (2) `KeyboardTimeDialog` requested focus from outside the dialog's
   composition ("FocusRequester is not initialized"); the `LaunchedEffect` is now inside the dialog.
-  (3) Robolectric's `AlarmManager` doesn't throw when exact alarms are disallowed, so `schedule()`'s
-  failure path is untested. (4) `StateRestorationTester` with a dialog open sometimes hangs, so
+  (3) Robolectric's `AlarmManager` doesn't throw when exact alarms are disallowed; since 3.17
+  `ExactAlarmsRefusedTest` uses a shadow (`ShadowAlarmManagerWithoutExactAlarms`) that throws like Android 12. (4) `StateRestorationTester` with a dialog open sometimes hangs, so
   rotation is tested only on the emulator (plus an `AlarmSaver` round-trip test). (5) Robolectric's
   text measuring differs from a phone's: it did not reproduce the squeezed German button, so that
   is checked on the emulator only. (6) A crash or hang in one Compose test can make later ones in the same
