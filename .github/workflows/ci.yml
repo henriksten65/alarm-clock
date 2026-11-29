@@ -32,6 +32,16 @@ jobs:
         run: sdkmanager "platforms;android-37.1"
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Checks gradle-wrapper.jar against Gradle's published checksums before running it.
+          validate-wrappers: true
+
+      # Robolectric downloads an android-all jar (~100 MB) per SDK level on first use.
+      - name: Cache the Robolectric jars
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
 
       - name: Unit tests and lint
         run: ./gradlew testDebugUnitTest lintDebug

@@ -68,6 +68,12 @@ android {
         localeFilters += listOf("en", "sv", "de", "fr", "es", "pt")
         generateLocaleConfig = true
     }
+    lint {
+        // A new warning fails the build (and CI) instead of piling up unnoticed.
+        warningsAsErrors = true
+        // Newer AGP / library versions: Dependabot opens pull requests for those.
+        disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+    }
     testOptions {
         // Robolectric tests read the app's real resources (strings, plurals, the manifest).
         unitTests.isIncludeAndroidResources = true
