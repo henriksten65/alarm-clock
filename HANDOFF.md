@@ -54,6 +54,8 @@ asks for features one at a time, tests them in the emulator, and then says
   Alarms); the app reopens on the last used tab (`AppSettings.lastTab`); 260 tests.
 - **Version 3.13** (`versionCode 29`), tagged `v3.13`: a ringing timer without a label shows its set time
   ("Time's up: 5:00 timer", notification "5:00 timer", "Missed timer: 5:00"; `Timer.displayName`); 262 tests.
+- **Version 3.14** (`versionCode 30`), tagged `v3.14` and released 2026-11-29: the review rounds since 3.13
+  (timer presets, hold to dismiss, ringing reliability, the fourth round; see `CHANGELOG.md`); 313 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a
@@ -101,7 +103,7 @@ asks for features one at a time, tests them in the emulator, and then says
   `warningsAsErrors` (version checks off); CI checks the wrapper and caches the Robolectric jars;
   `tools/emulator/smoke.sh`; `CHANGELOG.md`. The "after midnight" Upcoming test no longer depends on the time of
   day (Robolectric doesn't move the wall clock; it uses a zone where it's 23:30). 313 tests.
-- GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.13` (latest); see §3 for how they're made.
+- GitHub Releases with the signed APK exist for `v2.3`–`v2.10` and `v3.0`–`v3.14` (latest); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
   Since 2.5 there are automated tests (now **313**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
