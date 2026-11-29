@@ -7,6 +7,7 @@
   ui.py has TEXT                  exit 0 if a node with that text/desc is visible
 """
 import os, re, subprocess, sys
+import xml.etree.ElementTree as ET
 
 ADB = os.path.expanduser('~/Android/Sdk/platform-tools/adb')
 
@@ -15,11 +16,19 @@ def nodes():
     subprocess.run([ADB, 'shell', 'uiautomator', 'dump', '/sdcard/ui.xml'], capture_output=True)
     xml = subprocess.run([ADB, 'shell', 'cat', '/sdcard/ui.xml'], capture_output=True, text=True).stdout
     out = []
-    for n in re.findall(r'<node [^>]+>', xml):
-        text = re.search(r' text="([^"]*)"', n).group(1)
-        desc = re.search(r'content-desc="([^"]*)"', n).group(1)
-        b = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]+)"', n).group(1))))
-        out.append((text, desc, b))
+
+    def walk(node, parent_bounds):
+        b = list(map(int, re.findall(r'\d+', node.get('bounds', '[0,0][0,0]'))))
+        # Android 12 reports some Compose texts (e.g. the tab labels) with zero bounds: use the
+        # nearest ancestor that has a size, which is the clickable item around them.
+        if b[2] <= b[0] or b[3] <= b[1]:
+            b = parent_bounds
+        if node.tag == 'node':
+            out.append((node.get('text', ''), node.get('content-desc', ''), b))
+        for child in node:
+            walk(child, b)
+
+    walk(ET.fromstring(xml[xml.index('<'):]), [0, 0, 0, 0])
     return out
 
 

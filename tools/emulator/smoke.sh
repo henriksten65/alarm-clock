@@ -4,6 +4,7 @@
 #
 # It works on io.github.henriksten65.alarmclock.debug only and CLEARS ITS DATA before and after
 # (that app holds test data only). The release app and com.example.alarmclock are not touched.
+# With several emulators running, pick one: ANDROID_SERIAL=emulator-5556 tools/emulator/smoke.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ADB=~/Android/Sdk/platform-tools/adb
@@ -15,11 +16,12 @@ fail() { echo "SMOKE FAIL: $*" >&2; $ADB shell pm clear $PKG >/dev/null || true;
 step() { echo "· $*"; }
 # Waits up to $2 seconds for the text $1 on screen.
 wait_for() { for _ in $(seq "$2"); do $UI has "$1" && return 0; sleep 1; done; return 1; }
-top() { $ADB shell dumpsys activity activities | grep -m1 topResumedActivity; }
+top() { $ADB shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"; }
 
 [ "${1:-}" = --no-install ] || { step "installing the debug build"; ./gradlew -q installDebug; }
 $ADB shell pm clear $PKG >/dev/null
-$ADB shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+# Android 13+ only; older versions have no such permission.
+[ "$($ADB shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ] && $ADB shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 $ADB logcat -c
 
 step "starting the app"
