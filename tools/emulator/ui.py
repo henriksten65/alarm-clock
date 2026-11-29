@@ -9,7 +9,7 @@
 import os, re, subprocess, sys
 import xml.etree.ElementTree as ET
 
-ADB = os.path.expanduser('~/Android/Sdk/platform-tools/adb')
+ADB = os.path.join(os.environ.get('ANDROID_HOME') or os.path.expanduser('~/Android/Sdk'), 'platform-tools', 'adb')
 
 
 def nodes():

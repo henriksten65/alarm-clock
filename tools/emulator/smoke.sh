@@ -7,7 +7,7 @@
 # With several emulators running, pick one: ANDROID_SERIAL=emulator-5556 tools/emulator/smoke.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-ADB=~/Android/Sdk/platform-tools/adb
+ADB=${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb
 UI="python3 tools/emulator/ui.py"
 PKG=io.github.henriksten65.alarmclock.debug
 export JAVA_HOME=${JAVA_HOME:-/mnt/data2/dev/android-studio/jbr}
