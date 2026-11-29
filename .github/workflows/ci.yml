@@ -38,7 +38,7 @@ jobs:
 
       # Robolectric downloads an android-all jar (~100 MB) per SDK level on first use.
       - name: Cache the Robolectric jars
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
