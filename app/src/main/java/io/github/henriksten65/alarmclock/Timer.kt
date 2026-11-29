@@ -171,7 +171,10 @@ object Timer {
         save(context, state.copy(label = label.trim()))
     }
 
-    /** +1 min: on a running or paused timer, or one that is ringing (it starts again with 1 min). */
+    /**
+     * +1 min: on a running or paused timer, or one that is ringing (it starts again with 1 min; so do
+     * the others that ring with it).
+     */
     fun addMinute(context: Context, id: Int) {
         val state = get(context, id) ?: return
         when (state.status) {
@@ -181,8 +184,9 @@ object Timer {
                 state.copy(totalMillis = state.totalMillis + 60_000L, remainingMillis = state.remainingMillis + 60_000L),
             )
             TimerStatus.IDLE -> if (isRinging(id)) {
-                stopIfRinging(context, id)
-                run(context, state.copy(totalMillis = 60_000L), 60_000L)
+                val together = AlarmService.ringingTimers.value
+                AlarmScheduler.stopRinging(context)
+                together.mapNotNull { get(context, it) }.forEach { run(context, it.copy(totalMillis = 60_000L), 60_000L) }
             }
         }
     }
@@ -191,7 +195,11 @@ object Timer {
     fun displayName(context: Context, state: TimerState): String =
         state.label.ifBlank { context.getString(R.string.timer_name, formatDuration(state.durationMillis)) }
 
-    fun isRinging(id: Int) = AlarmService.ringing.value == Ringing.Timer(id)
+    fun isRinging(id: Int) = id in AlarmService.ringingTimers.value
+
+    /** The names of the timers that ring now ([displayName]s, "Eggs, Tea"), or "" if none do. */
+    fun ringingNames(context: Context): String =
+        AlarmService.ringingTimers.value.mapNotNull { get(context, it) }.joinToString(", ") { displayName(context, it) }
 
     /**
      * The timer's AlarmManager alarm went off: ring. If more than [EARLY_TOLERANCE_MILLIS] is still

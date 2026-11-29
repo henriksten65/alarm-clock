@@ -341,11 +341,40 @@ class AlarmServiceTest {
         val missed = notifications().filter { it.channelId == "missed_alarms" }.map { shadowOf(it) }
         assertEquals(
             mapOf(
-                "Missed timer: Eggs" to "Stopped ringing when a timer went off",
+                // The two timers rang together; the alarm stopped both.
+                "Missed timer: Eggs" to "Stopped ringing when another alarm went off",
                 "Missed timer: 3:00" to "Stopped ringing when another alarm went off",
             ),
             missed.associate { it.contentTitle.toString() to it.contentText.toString() },
         )
+    }
+
+    @Test
+    fun twoTimersEndingTogetherRingTogether() {
+        val eggs = Timer.add(context, 5 * 60_000L, "Eggs")
+        val plain = Timer.add(context, 3 * 60_000L)
+        start(Ringing.Timer(eggs).code)
+        val controller = start(Ringing.Timer(plain).code)
+
+        assertTrue(notifications().none { it.channelId == "missed_alarms" })
+        assertEquals(listOf(eggs, plain), AlarmService.ringingTimers.value)
+        assertEquals("Eggs, 3:00 timer", shadowOf(controller.get()).lastForegroundNotification.extras.getString("android.text"))
+
+        controller.destroy()
+        assertTrue(AlarmService.ringingTimers.value.isEmpty())
+    }
+
+    @Test
+    fun timersRingingTogetherThatNobodyStopsAreAllReportedAsMissed() {
+        TestSupport.settings.setAutoStopMinutes(5)
+        val eggs = Timer.add(context, 5 * 60_000L, "Eggs")
+        val tea = Timer.add(context, 3 * 60_000L, "Tea")
+        start(Ringing.Timer(eggs).code)
+        val controller = start(Ringing.Timer(tea).code)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(5))
+        controller.destroy()
+        val missed = notifications().filter { it.channelId == "missed_alarms" }.map { shadowOf(it).contentTitle.toString() }
+        assertEquals(setOf("Missed timer: Eggs", "Missed timer: Tea"), missed.toSet())
     }
 
     @Test

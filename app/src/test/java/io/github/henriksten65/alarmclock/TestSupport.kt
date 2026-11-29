@@ -49,7 +49,7 @@ object TestSupport {
     }
 
     /** Pretends [ringing] rings (or nothing, for null), as [AlarmService] does while it runs. */
-    fun setRinging(ringing: Ringing?) = AlarmService.setRingingForTests(ringing)
+    fun setRinging(ringing: Ringing?, alsoTimers: List<Int> = emptyList()) = AlarmService.setRingingForTests(ringing, alsoTimers)
 
     /** Pretends alarm [id] is ringing (or nothing, for null). */
     fun setRingingAlarmId(id: Int?) = setRinging(id?.let { Ringing.Alarm(it) })

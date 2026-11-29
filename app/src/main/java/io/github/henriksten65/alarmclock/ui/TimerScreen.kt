@@ -36,7 +36,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.henriksten65.alarmclock.AlarmService
 import io.github.henriksten65.alarmclock.AppSettings
 import io.github.henriksten65.alarmclock.R
-import io.github.henriksten65.alarmclock.Ringing
 import io.github.henriksten65.alarmclock.Timer
 import io.github.henriksten65.alarmclock.TimerPreset
 import io.github.henriksten65.alarmclock.TimerPresets
@@ -48,7 +47,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
     val timers by Timer.timers(context).collectAsStateWithLifecycle()
     val lastDuration by Timer.lastDuration(context).collectAsStateWithLifecycle()
     val keypadLayout by AppSettings.getInstance(context).keypadLayout.collectAsStateWithLifecycle()
-    val ringingTimerId = (AlarmService.ringing.collectAsStateWithLifecycle().value as? Ringing.Timer)?.timerId
+    val ringingTimerIds by AlarmService.ringingTimers.collectAsStateWithLifecycle()
 
     // The keypad for a new timer: on its own when there are no timers, otherwise after "Add timer".
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -56,7 +55,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     val editedTimer = editing?.let { id -> timers.firstOrNull { it.id == id } }
     // Started (e.g. Resume in the notification), ringing or deleted meanwhile: no more editing.
-    val editable = editedTimer != null && Timer.isEditable(editedTimer) && editedTimer.id != ringingTimerId
+    val editable = editedTimer != null && Timer.isEditable(editedTimer) && editedTimer.id !in ringingTimerIds
     LaunchedEffect(editing, editable) { if (editing != null && !editable) editing = null }
     val showEntry = adding || editable || timers.isEmpty()
     val canCancel = showEntry && timers.isNotEmpty()
@@ -149,7 +148,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
             } else {
                 TimerList(
                     timers = timers,
-                    ringingTimerId = ringingTimerId,
+                    ringingTimerIds = ringingTimerIds,
                     onRename = { renaming = it },
                     onEdit = { editing = it },
                     presets = presets,

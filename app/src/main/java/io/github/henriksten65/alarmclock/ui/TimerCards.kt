@@ -68,7 +68,7 @@ import io.github.henriksten65.alarmclock.formatDuration
 @Composable
 internal fun TimerList(
     timers: List<TimerState>,
-    ringingTimerId: Int?,
+    ringingTimerIds: List<Int>,
     onRename: (Int) -> Unit,
     onEdit: (Int) -> Unit,
     presets: List<TimerPreset>,
@@ -91,9 +91,9 @@ internal fun TimerList(
             TimerCard(
                 timer = timer,
                 nowElapsed = nowElapsed,
-                ringing = timer.id == ringingTimerId,
+                ringing = timer.id in ringingTimerIds,
                 onRename = { onRename(timer.id) },
-                onEdit = { onEdit(timer.id) }.takeIf { Timer.isEditable(timer) && timer.id != ringingTimerId },
+                onEdit = { onEdit(timer.id) }.takeIf { Timer.isEditable(timer) && timer.id !in ringingTimerIds },
                 onStart = { Timer.start(context, timer.id) },
                 onPause = { Timer.pause(context, timer.id) },
                 onResume = { Timer.resume(context, timer.id) },

@@ -79,9 +79,12 @@ class RingActivity : ComponentActivity() {
             AlarmClockTheme {
                 if (ringing is Ringing.Timer) {
                     val timerId = ringing.timerId
-                    val timer = Timer.timers(this).collectAsState().value.firstOrNull { it.id == timerId }
+                    // Re-read when the timers or the ones ringing together change.
+                    Timer.timers(this).collectAsState().value
+                    AlarmService.ringingTimers.collectAsState().value
+                    val names = Timer.ringingNames(this)
                     RingScreen(
-                        label = timer?.let { getString(R.string.times_up_named, Timer.displayName(this, it)) } ?: getString(R.string.times_up),
+                        label = if (names.isBlank()) getString(R.string.times_up) else getString(R.string.times_up_named, names),
                         icon = R.drawable.ic_timer,
                         dismissText = getString(R.string.stop),
                         snoozeText = getString(R.string.add_minute),

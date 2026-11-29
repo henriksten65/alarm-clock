@@ -58,6 +58,15 @@ class RingActivityTest {
     }
 
     @Test
+    fun timersRingingTogetherAreNamedTogether() {
+        val eggs = Timer.add(context, 60_000L, "Eggs")
+        val tea = Timer.add(context, 60_000L, "Tea")
+        TestSupport.setRinging(Ringing.Timer(tea), alsoTimers = listOf(eggs))
+        launch(Ringing.Timer(tea).code)
+        compose.onNodeWithText("Time's up: Eggs, Tea").assertExists()
+    }
+
+    @Test
     fun showsTheLabelAndSnoozeLength() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0, label = "Work"))
         TestSupport.settings.setSnoozeMinutes(5)

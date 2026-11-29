@@ -57,13 +57,22 @@ class AlarmService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val ringing = Ringing.fromCode(intent?.getIntExtra(EXTRA_ALARM_ID, -1) ?: -1)
         val alarm = (ringing as? Ringing.Alarm)?.let { AlarmRepository.getInstance(this).get(it.alarmId) }
-        // Another alarm or timer was ringing: this one takes over, so tell the user they missed it.
-        _ringing.value?.takeIf { it != ringing }?.let { replaced ->
+        val previous = _ringing.value
+        // A timer that ends while another timer rings joins it: both ring, one Stop stops both.
+        val joins = ringing is Ringing.Timer && previous is Ringing.Timer && previous != ringing
+        // Otherwise, when another alarm or timer was ringing, this one takes over: tell the user
+        // they missed that one (each of the timers, if several rang).
+        previous?.takeIf { it != ringing && !joins }?.let {
             val why = if (ringing is Ringing.Timer) R.string.missed_replaced_by_timer else R.string.missed_replaced_by_alarm
-            notifyMissedRing(this, replaced, getString(why))
+            ringingTogether().forEach { replaced -> notifyMissedRing(this, replaced, getString(why)) }
             // Play the new alarm's own sound, at full volume: the user is already being woken.
             sound.stop()
             takingOver = true
+        }
+        _ringingTimers.value = when {
+            ringing !is Ringing.Timer -> emptyList()
+            joins -> _ringingTimers.value.filterNot { it == ringing.timerId } + ringing.timerId
+            else -> listOf(ringing.timerId)
         }
         _ringing.value = ringing
 
@@ -99,18 +108,22 @@ class AlarmService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(autoStop)
         if (timedOut) {
-            _ringing.value?.let {
-                notifyMissedRing(this, it, resources.getQuantityString(R.plurals.missed_alarm_text, autoStopMinutes, autoStopMinutes))
-            }
+            val why = resources.getQuantityString(R.plurals.missed_alarm_text, autoStopMinutes, autoStopMinutes)
+            ringingTogether().forEach { notifyMissedRing(this, it, why) }
         }
         sound.release()
         vibrator?.cancel()
         vibrator = null
         _ringing.value = null
+        _ringingTimers.value = emptyList()
         // Tell RingActivity (if showing) to close.
         sendBroadcast(Intent(ACTION_ALARM_STOPPED).setPackage(packageName))
         super.onDestroy()
     }
+
+    /** What rings now: the alarm, or every timer that rings together. */
+    private fun ringingTogether(): List<Ringing> =
+        _ringingTimers.value.map { Ringing.Timer(it) }.ifEmpty { listOfNotNull(_ringing.value) }
 
     private fun startRinging(alarm: Alarm?) {
         if (!sound.isPlaying) {
@@ -157,7 +170,8 @@ class AlarmService : Service() {
         }
         val text = when (timerId) {
             null -> alarm?.let { formatTime(this, it.hour, it.minute) }
-            else -> Timer.get(this, timerId)?.let { Timer.displayName(this, it) } ?: getString(R.string.timer)
+            // "Eggs, Tea" when several ring together.
+            else -> Timer.ringingNames(this).ifBlank { getString(R.string.timer) }
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
@@ -201,10 +215,19 @@ class AlarmService : Service() {
         /** The alarm or timer that is ringing right now, or null. */
         val ringing: StateFlow<Ringing?> = _ringing.asStateFlow()
 
+        private val _ringingTimers = MutableStateFlow<List<Int>>(emptyList())
+
+        /**
+         * The timers that ring now, by id, the one that ended last at the end: more than one when a
+         * timer ended while another rang. Empty while an alarm (or nothing) rings.
+         */
+        val ringingTimers: StateFlow<List<Int>> = _ringingTimers.asStateFlow()
+
         /** Tests: pretend [ringing] rings (null: nothing), as the service does while it runs. */
         @VisibleForTesting
-        internal fun setRingingForTests(ringing: Ringing?) {
+        internal fun setRingingForTests(ringing: Ringing?, alsoTimers: List<Int> = emptyList()) {
             _ringing.value = ringing
+            _ringingTimers.value = if (ringing is Ringing.Timer) alsoTimers + ringing.timerId else emptyList()
         }
 
         /** Tests: the real [startService] again. */

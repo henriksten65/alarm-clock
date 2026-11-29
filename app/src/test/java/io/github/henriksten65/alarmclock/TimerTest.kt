@@ -439,6 +439,19 @@ class TimerTest {
     }
 
     @Test
+    fun plusOneMinuteOnTimersRingingTogetherStartsThemAllAgain() {
+        val eggs = Timer.add(context, minute, "Eggs")
+        val tea = Timer.add(context, minute, "Tea")
+        TestSupport.timerDone(eggs)
+        TestSupport.timerDone(tea)
+        TestSupport.setRinging(Ringing.Timer(tea), alsoTimers = listOf(eggs))
+        Timer.addMinute(context, tea)
+        assertEquals(TimerStatus.RUNNING, Timer.get(context, eggs)!!.status)
+        assertEquals(TimerStatus.RUNNING, Timer.get(context, tea)!!.status)
+        assertEquals(AlarmService::class.java.name, app.nextStoppedService?.component?.className)
+    }
+
+    @Test
     fun formatsDurations() {
         assertEquals("0:00", formatDuration(0))
         assertEquals("0:01", formatDuration(1))
