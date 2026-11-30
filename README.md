@@ -81,8 +81,8 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   screen with its time and label, and **Save** (a paused timer is reset to the new time). While a timer runs, the status
   bar shows a timer icon and a live countdown notification per timer ("Eggs", or "Eggs paused ·
   4:32") with the same buttons. When one ends it rings like an alarm (sound, vibration, ring screen
-  over the lock screen: "Time's up: Eggs", or "Time's up: 5:00 timer" without a label) with **Stop** and **+1 min**.
-  Timers that end while another timer rings **ring together** ("Time's up: Eggs, Tea"): one Stop stops them all,
+  over the lock screen: "Time's up" and below it, as large as the clock, "Eggs", or "5:00 timer" without a label)
+  with **Stop** and **+1 min**. Timers that end while another timer rings **ring together** ("Eggs, Tea"): one Stop stops them all,
   +1 min starts each again with a minute. An alarm going off while a timer rings takes over (each stopped
   timer gets a "Missed" notification). Timers keep running
   through app updates, clock changes and reboots (a timer that ended while the phone was off rings
@@ -109,7 +109,8 @@ Translations live in `app/src/main/res/values-<lang>/strings.xml` (`values/` is 
 
 - Works on small phones, large phones and tablets, in portrait and landscape. Dialogs scroll when
   the window is short; on tablets the list is at most 640 dp wide and centred; in a short window
-  (landscape phone) "Add alarm" is in the top bar instead of a floating button.
+  (landscape phone) "Add alarm" is in the top bar instead of a floating button. The ring screen
+  scrolls when it doesn't fit (landscape phone, a long timer label), so its buttons can always be reached.
 - Open dialogs, and what was changed in them, survive rotating the phone.
 - Large text (accessibility font size) wraps instead of being cut off; day buttons have touch areas
   at least 48 dp tall; screen readers name the alarm on each switch and delete button.
@@ -219,7 +220,7 @@ Run workflow), not on every push. With two emulators running, pick one: `ANDROID
 
 Lint treats warnings as errors (newer-version checks are left to Dependabot).
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 340 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 342 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |
@@ -246,7 +247,7 @@ JVM in about 15 seconds — no device or emulator needed. Report: `app/build/rep
 | `RingActivityTest` | ring screen: Dismiss, Snooze, Back while ringing, closing when the alarm stops |
 | `ui/AlarmListScreenTest`, `ui/KeyboardTimeDialogTest`, `ui/DaySelectorTest` | the screens, driven like a user (add/edit/delete/undo, skip, banners, settings, the calculator keypad in the time dialog) |
 | `TranslationsTest` | every language has every string with the same placeholders and plural forms; all strings format at runtime |
-| `ui/ScreenSizesTest` | landscape, small phone, tablet and large-text layouts, touch-target sizes, screen-reader labels |
+| `ui/ScreenSizesTest` | landscape, small phone, tablet and large-text layouts, the ring screen scrolling in landscape, touch-target sizes, screen-reader labels |
 
 The Android parts run on [Robolectric](https://robolectric.org/) (a simulated Android 16). Not covered:
 real sound output, the lock screen, real reboots and Direct Boot, and rotating the phone with a dialog

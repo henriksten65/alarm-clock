@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import io.github.henriksten65.alarmclock.ui.HOLD_TO_DISMISS_MILLIS
@@ -57,13 +58,19 @@ class RingActivityTest {
         assertTrue(launch(1).isFinishing())
     }
 
+    /** "Time's up", and below it, as large as the clock, the [names] of the timers that ring. */
+    private fun assertTimesUp(names: String) {
+        compose.onNodeWithText("Time's up").assertExists()
+        compose.onNodeWithText(names).assertExists()
+    }
+
     @Test
     fun timersRingingTogetherAreNamedTogether() {
         val eggs = Timer.add(context, 60_000L, "Eggs")
         val tea = Timer.add(context, 60_000L, "Tea")
         TestSupport.setRinging(Ringing.Timer(tea), alsoTimers = listOf(eggs))
         launch(Ringing.Timer(tea).code)
-        compose.onNodeWithText("Time's up: Eggs, Tea").assertExists()
+        assertTimesUp("Eggs, Tea")
     }
 
     @Test
@@ -90,7 +97,7 @@ class RingActivityTest {
         TestSupport.timerDone(1)
         TestSupport.setRinging(Ringing.Timer(1))
         launch(Ringing.Timer(1).code)
-        compose.onNodeWithText("Time's up: Eggs").assertExists()
+        assertTimesUp("Eggs")
     }
 
     @Test
@@ -99,7 +106,7 @@ class RingActivityTest {
         TestSupport.timerDone(1)
         TestSupport.setRinging(Ringing.Timer(1))
         launch(Ringing.Timer(1).code)
-        compose.onNodeWithText("Time's up: 1:30 timer").assertExists()
+        assertTimesUp("1:30 timer")
     }
 
     @Test
@@ -109,13 +116,13 @@ class RingActivityTest {
         TestSupport.timerDone(1)
         TestSupport.setRinging(Ringing.Timer(1))
         launch(Ringing.Timer(1).code)
-        compose.onNodeWithText("Time's up: Tea").assertExists()
+        assertTimesUp("Tea")
 
         // Eggs ends too: the service rings it now, and this screen's +1 min is for Eggs.
         TestSupport.timerDone(2)
         TestSupport.setRinging(Ringing.Timer(2))
-        compose.onNodeWithText("Time's up: Eggs").assertExists()
-        compose.onNodeWithText("+1 min").performClick()
+        assertTimesUp("Eggs")
+        compose.onNodeWithText("+1 min").performScrollTo().performClick()
         assertEquals(TimerStatus.RUNNING, Timer.get(context, 2)!!.status)
         assertEquals(TimerStatus.IDLE, Timer.get(context, 1)!!.status)
     }

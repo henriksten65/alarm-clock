@@ -84,7 +84,8 @@ class RingActivity : ComponentActivity() {
                     AlarmService.ringingTimers.collectAsState().value
                     val names = Timer.ringingNames(this)
                     RingScreen(
-                        label = if (names.isBlank()) getString(R.string.times_up) else getString(R.string.times_up_named, names),
+                        heading = getString(R.string.times_up),
+                        label = names,
                         icon = R.drawable.ic_timer,
                         dismissText = getString(R.string.stop),
                         snoozeText = getString(R.string.add_minute),

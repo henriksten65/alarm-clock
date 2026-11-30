@@ -3,6 +3,13 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
+## Unreleased
+
+- When a timer rings, "Time's up" is larger and the timer's name or set time ("5:00 timer") is as
+  large as the clock above it, so the clock no longer looks like the time the timer was set for.
+- The ring screen scrolls when it doesn't fit (a phone in landscape, a long timer label), so Stop and
+  Snooze can always be reached.
+
 ## 3.17
 
 - Android 12/12L with "Alarms & reminders" off: an alarm now gives a "Missed alarm … Couldn't ring"

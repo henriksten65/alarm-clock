@@ -62,6 +62,12 @@ asks for features one at a time, tests them in the emulator, and then says
   redelivery after a takeover, background ticking, stale due time, CI release build); 335 tests.
 - **Version 3.17** (`versionCode 33`), tagged `v3.17` and released 2026-11-29: the seventh review round (exact alarms
   off on Android 12, sound picking, background sound names, preview audio focus, tests on Android 16); 340 tests.
+- **After 3.17 (2026-11-30, committed, no version yet):** the timer ring screen shows "Time's up" (headlineLarge) and
+  below it the timer names as large as the clock (displayLarge, `TextAutoSize` down to 24 sp in two lines), so the
+  clock doesn't look like the time the timer was set for (the user's request); `RingScreen(heading = …)`,
+  `times_up_named` removed. The ring screen scrolls when it doesn't fit (`BoxWithConstraints` +
+  `verticalScroll` + `heightIn(min = maxHeight)`, so it's still centred when it fits): before, it was cut off in
+  landscape and the bigger text no longer fit Robolectric's default 320×470 dp screen. 342 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a
@@ -139,7 +145,7 @@ asks for features one at a time, tests them in the emulator, and then says
 - GitHub Releases with the signed APK are kept for the **last three versions only** (older ones deleted
   2026-11-29 at the user's request; the git tags stay); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **340**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **342**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Version history: **`CHANGELOG.md`** (moved out of this file 2026-11-29). The 3.8 keypad easter egg is left

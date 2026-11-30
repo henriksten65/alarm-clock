@@ -8,6 +8,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
@@ -47,6 +51,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import io.github.henriksten65.alarmclock.AppSettings
 import io.github.henriksten65.alarmclock.R
 import io.github.henriksten65.alarmclock.formatTime
@@ -62,6 +68,11 @@ fun RingScreen(
     snoozeText: String? = null,
     /** The alarm's own snooze length, or null for the one from the settings. */
     snoozeMinutes: Int? = null,
+    /**
+     * For timers: "Time's up", shown above a [label] (the timers' names) as large as the clock, so
+     * the clock doesn't look like the time the timer was set for.
+     */
+    heading: String? = null,
 ) {
     val context = LocalContext.current
     val snoozeLength = remember(snoozeMinutes) { snoozeMinutes ?: AppSettings.getInstance(context).snoozeMinutes.value }
@@ -75,46 +86,67 @@ fun RingScreen(
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.primaryContainer) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(72.dp),
-            )
-            Spacer(Modifier.height(24.dp))
-            Text(formatTime(context, now), style = MaterialTheme.typography.displayLarge)
-            Text(
-                label.ifBlank { stringResource(R.string.alarm) },
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(64.dp))
-            if (holdToDismiss) {
-                HoldButton(dismissText, onDismiss, Modifier.fillMaxWidth().height(64.dp))
-            } else {
-                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                    Text(dismissText, style = MaterialTheme.typography.titleLarge)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                if (snoozeText != null) {
-                    Text(snoozeText)
-                } else {
-                    // "Snooze 10 min" and, below it, when that would ring again.
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.snooze_minutes, snoozeLength))
+        // Centred when it fits; scrolls when it doesn't (landscape phone, large text, a long timer
+        // label), so the buttons can always be reached.
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp),
+                )
+                Spacer(Modifier.height(24.dp))
+                Text(formatTime(context, now), style = MaterialTheme.typography.displayLarge)
+                if (heading != null) {
+                    Text(heading, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+                    if (label.isNotBlank()) {
+                        val large = MaterialTheme.typography.displayLarge
                         Text(
-                            stringResource(R.string.snooze_rings_again_at, formatTime(context, now + snoozeLength * 60_000L)),
-                            style = MaterialTheme.typography.bodySmall,
+                            label,
+                            // Line height relative to the font size, so it shrinks with it.
+                            style = large.copy(lineHeight = 1.15.em),
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            // Shrinks a long name (or several) to fit in two lines.
+                            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = large.fontSize),
                         )
+                    }
+                } else {
+                    Text(
+                        label.ifBlank { stringResource(R.string.alarm) },
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Spacer(Modifier.height(64.dp))
+                if (holdToDismiss) {
+                    HoldButton(dismissText, onDismiss, Modifier.fillMaxWidth().height(64.dp))
+                } else {
+                    Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                        Text(dismissText, style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    if (snoozeText != null) {
+                        Text(snoozeText)
+                    } else {
+                        // "Snooze 10 min" and, below it, when that would ring again.
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(R.string.snooze_minutes, snoozeLength))
+                            Text(
+                                stringResource(R.string.snooze_rings_again_at, formatTime(context, now + snoozeLength * 60_000L)),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
             }

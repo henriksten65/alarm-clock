@@ -95,6 +95,37 @@ class ScreenSizesTest {
         assertTrue(bounds(compose.onNodeWithContentDescription("Add alarm")).top > 600f)
     }
 
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-mdpi")
+    fun landscapeRingScreenScrollsToItsButtons() {
+        var addedMinute = false
+        compose.setContent {
+            AlarmClockTheme {
+                RingScreen(
+                    heading = "Time's up",
+                    label = "Spaghetti carbonara and garlic bread",
+                    dismissText = "Stop",
+                    snoozeText = "+1 min",
+                    onSnooze = { addedMinute = true },
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Stop").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("+1 min").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(addedMinute)
+    }
+
+    @Test
+    fun ringScreenIsCentredWhenItFits() {
+        compose.setContent {
+            AlarmClockTheme { RingScreen(heading = "Time's up", label = "5:00 timer", onSnooze = {}, onDismiss = {}) }
+        }
+        val heading = bounds(compose.onNodeWithText("Time's up"))
+        assertTrue("not at the top: ${heading.top}", heading.top > 200f)
+        assertTrue("whole screen fits: ${bounds(compose.onNodeWithText("Dismiss")).bottom}", bounds(compose.onNodeWithText("Dismiss")).bottom < 891f)
+    }
+
     // --- Tablet / small phone ---
 
     @Test
