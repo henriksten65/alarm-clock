@@ -3,7 +3,7 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
-## Unreleased
+## 3.18
 
 - When a timer rings, "Time's up" is larger and the timer's name or set time ("5:00 timer") is as
   large as the clock above it, so the clock no longer looks like the time the timer was set for.

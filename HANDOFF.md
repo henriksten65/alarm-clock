@@ -1,6 +1,6 @@
 # Handoff — Android Alarm Clock app
 
-_Written 2026-11-20, last updated 2026-11-28 (after 3.13: review fixes, not yet a version). Read this first, then `README.md`._
+_Written 2026-11-20, last updated 2026-11-30 (version 3.18). Read this first, then `README.md`._
 
 ## 1. Goal
 
@@ -62,7 +62,7 @@ asks for features one at a time, tests them in the emulator, and then says
   redelivery after a takeover, background ticking, stale due time, CI release build); 335 tests.
 - **Version 3.17** (`versionCode 33`), tagged `v3.17` and released 2026-11-29: the seventh review round (exact alarms
   off on Android 12, sound picking, background sound names, preview audio focus, tests on Android 16); 340 tests.
-- **After 3.17 (2026-11-30, committed, no version yet):** the timer ring screen shows "Time's up" (headlineLarge) and
+- **Version 3.18** (`versionCode 34`), tagged `v3.18` and released 2026-11-30: the timer ring screen shows "Time's up" (headlineLarge) and
   below it the timer names as large as the clock (displayLarge, `TextAutoSize` down to 24 sp in two lines), so the
   clock doesn't look like the time the timer was set for (the user's request); `RingScreen(heading = …)`,
   `times_up_named` removed. The ring screen scrolls when it doesn't fit (`BoxWithConstraints` +
