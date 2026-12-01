@@ -3,7 +3,7 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
-## Unreleased
+## 3.19
 
 - Typed times (alarm Keyboard mode and the Timer): tap the hour or the minutes (on the Timer also
   the seconds) to change only that part; the rest stays. Typing straight away still replaces the
