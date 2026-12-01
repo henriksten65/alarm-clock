@@ -3,6 +3,14 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
+## Unreleased
+
+- Typed times (alarm Keyboard mode and the Timer): tap the hour or the minutes (on the Timer also
+  the seconds) to change only that part; the rest stays. Typing straight away still replaces the
+  whole time as before (`630` → 6:30).
+- The alarm time dialog always uses the app's keypad, also with the Phone layout (1 2 3 at the top)
+  instead of the phone's keyboard.
+
 ## 3.18
 
 - When a timer rings, "Time's up" is larger and the timer's name or set time ("5:00 timer") is as

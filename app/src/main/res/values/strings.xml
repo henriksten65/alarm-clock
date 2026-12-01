@@ -70,8 +70,8 @@
     <string name="keypad_layout">Number keypad</string>
     <string name="keypad_phone">Phone (1 2 3 at the top)</string>
     <string name="keypad_calculator">Calculator (7 8 9 at the top)</string>
-    <string name="keypad_layout_hint">For the timer and typed alarm times. The calculator layout shows the app\'s own keypad when you type an alarm time.</string>
-    <string name="type_time_hint">Type the digits, e.g. 630 or 1845</string>
+    <string name="keypad_layout_hint">For the timer and typed alarm times.</string>
+    <string name="type_time_hint">Type e.g. 630 or 1845, or tap the hour or the minutes to change only that part</string>
     <string name="invalid_time">Not a valid time</string>
     <string name="am">AM</string>
     <string name="pm">PM</string>
@@ -128,6 +128,9 @@
     <string name="add_minute">+1 min</string>
     <string name="paused">Paused</string>
     <string name="delete_digit">Delete digit</string>
+    <string name="change_hours">Change hours</string>
+    <string name="change_minutes">Change minutes</string>
+    <string name="change_seconds">Change seconds</string>
     <string name="hours_unit">h</string>
     <string name="minutes_unit">m</string>
     <string name="seconds_unit">s</string>

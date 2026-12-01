@@ -73,8 +73,8 @@
     <string name="keypad_layout">Pavé numérique</string>
     <string name="keypad_phone">Téléphone (1 2 3 en haut)</string>
     <string name="keypad_calculator">Calculatrice (7 8 9 en haut)</string>
-    <string name="keypad_layout_hint">Pour le minuteur et les heures d\'alarme saisies. La disposition calculatrice affiche le pavé de l\'appli quand vous saisissez une heure d\'alarme.</string>
-    <string name="type_time_hint">Tapez les chiffres, p. ex. 630 ou 1845</string>
+    <string name="keypad_layout_hint">Pour le minuteur et les heures d\'alarme saisies.</string>
+    <string name="type_time_hint">Tapez p. ex. 630 ou 1845, ou touchez l\'heure ou les minutes pour ne changer que celles-ci</string>
     <string name="invalid_time">Heure non valide</string>
     <string name="am">AM</string>
     <string name="pm">PM</string>
@@ -131,6 +131,9 @@
     <string name="add_minute">+1 min</string>
     <string name="paused">En pause</string>
     <string name="delete_digit">Effacer le chiffre</string>
+    <string name="change_hours">Modifier les heures</string>
+    <string name="change_minutes">Modifier les minutes</string>
+    <string name="change_seconds">Modifier les secondes</string>
     <string name="hours_unit">h</string>
     <string name="minutes_unit">m</string>
     <string name="seconds_unit">s</string>

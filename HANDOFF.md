@@ -240,7 +240,8 @@ asks for features one at a time, tests them in the emulator, and then says
 | `MainActivity.kt` | Creates channels, asks for POST_NOTIFICATIONS, **auto-opens RingActivity** when an alarm is ringing |
 | `TimeFormat.kt` | Time formatting, weekday names/order, "Weekdays/Weekends/Mon, Wed" text, countdown texts |
 | `ui/AlarmListScreen.kt` | Main screen: banners, Ringing card, next-alarm summary, the list, undo snackbar; pieces in `ui/AlarmCards.kt`, `ui/EditAlarmDialog.kt` (+ sound chooser, M3 TimePicker), `ui/SettingsDialog.kt`; actions in `AlarmActions.kt` |
-| `ui/KeyboardTimeDialog.kt` | Custom typed-digits time entry (`parseDigits`, visual transformation "630" → "6:30") |
+| `ui/KeyboardTimeDialog.kt` | Custom typed-digits time entry on the app keypad (`alarmRules`, `alarmTime`, `parseDigits`: "630" → 6:30) |
+| `ui/TimeParts.kt` | Shared part entry for the alarm dialog and the Timer: `TimeParts` (digits per part, `active` part or null = whole time, `replacing`), `TimePartRules` (split/join of whole-time digits, `fullAfter`), `TimePartsDisplay` (tappable parts) |
 | `ui/DaySelector.kt` | Seven round toggle buttons, in the locale's week order |
 | `res/raw/fallback_alarm.wav` | Generated beep, last-resort sound (readable before unlock) |
 
@@ -277,6 +278,11 @@ Manifest: `AlarmReceiver`, `BootReceiver`, `AlarmService` and `RingActivity` are
 - **Custom keyboard time entry**: digits are typed freely; the last two are the minutes
   ("630" → 6:30, "1845" → 18:45, "7" → 7:00). AM/PM switch on 12-hour phones unless
   "Typed times use 24-hour clock" is on. The field starts fully selected so typing replaces it.
+- **Changing one part** (user's request 2026-12-01, option 1 of several offered): tapping the hour or
+  minutes (Timer: h/m/s) selects only that part; two digits fill it and select the next part (alarm
+  hour 3–9 after one digit). Typing without tapping keeps the old whole-time rules, so "630" still
+  works. Since then the alarm dialog always shows the app keypad (Phone layout too, not the IME):
+  parts can't be done reliably with the phone's keyboard (cf. the rejected M3 `TimeInput`).
 - **The ringing state is an in-process `StateFlow`** in `AlarmService`. The app uses it for the
   Ringing card, to open the ring screen when launched, and to stop ringing when the alarm is
   switched off or deleted. This makes an alarm stoppable even with notifications blocked.

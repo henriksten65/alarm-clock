@@ -64,6 +64,8 @@ class TimerScreenTest {
 
     private fun showTimer() = compose.setContent { AlarmClockTheme { TimerScreen() } }
 
+    private fun assertEntry(vararg parts: String) = parts.forEach { compose.onNodeWithText(it).assertExists() }
+
     private fun tap(text: String) {
         compose.onNodeWithText(text).performClick()
         settle()
@@ -100,7 +102,7 @@ class TimerScreenTest {
         compose.onNodeWithText("Eggs · 7:00").assertExists()
         // Typing after saving starts a new time.
         listOf("3", "0", "0").forEach { tap(it) }
-        compose.onNodeWithText("00h  03m  00s").assertExists()
+        assertEntry("00h", "03m", "00s")
 
         tap("Eggs · 7:00")
         val timer = Timer.timers(context).value.single()
@@ -136,14 +138,32 @@ class TimerScreenTest {
     @Test
     fun showsTheLastDurationAndTypingReplacesIt() {
         showTimer()
-        compose.onNodeWithText("00h  05m  00s").assertExists()
+        assertEntry("00h", "05m", "00s")
         tap("1"); tap("3"); tap("0")
-        compose.onNodeWithText("00h  01m  30s").assertExists()
+        assertEntry("00h", "01m", "30s")
         compose.onNodeWithContentDescription("Delete digit").performClick()
         settle()
-        compose.onNodeWithText("00h  00m  13s").assertExists()
+        assertEntry("00h", "00m", "13s")
         tap("00")
-        compose.onNodeWithText("00h  13m  00s").assertExists()
+        assertEntry("00h", "13m", "00s")
+    }
+
+    @Test
+    fun tappingAPartChangesOnlyThatPart() {
+        showTimer()
+        assertEntry("00h", "05m", "00s")
+        tap("00s")
+        tap("3"); tap("0")
+        assertEntry("00h", "05m", "30s")
+        tap("00h")
+        tap("1") // one digit is 1 hour
+        assertEntry("01h", "05m", "30s")
+        tap("2") // two digits: then the minutes, which stay until typed over
+        assertEntry("12h", "05m", "30s")
+        tap("4"); tap("5")
+        assertEntry("12h", "45m", "30s")
+        tap("Start")
+        assertEquals(((12 * 60 + 45) * 60 + 30) * 1000L, Timer.timers(context).value.single().durationMillis)
     }
 
     @Test
@@ -154,7 +174,7 @@ class TimerScreenTest {
         assertTrue(top("4") < top("1"))
         assertTrue(top("1") < top("0"))
         tap("9"); tap("0")
-        compose.onNodeWithText("00h  00m  90s").assertExists()
+        assertEntry("00h", "00m", "90s")
     }
 
     @Test
@@ -174,7 +194,7 @@ class TimerScreenTest {
             compose.onNodeWithContentDescription("Delete digit").performClick()
             settle()
         }
-        compose.onNodeWithText("00h  00m  00s").assertExists()
+        assertEntry("00h", "00m", "00s")
         compose.onNodeWithText("Start").assertIsNotEnabled()
     }
 
@@ -188,7 +208,7 @@ class TimerScreenTest {
         compose.onNodeWithContentDescription("Edit Eggs timer").performClick()
         settle()
         compose.onNodeWithText("Edit timer").assertExists()
-        compose.onNodeWithText("00h  05m  00s").assertExists()
+        assertEntry("00h", "05m", "00s")
         compose.onNode(hasSetTextAction() and hasText("Eggs")).performTextReplacement("Tea")
         tap("3"); tap("0"); tap("0")
         tap("Save")
@@ -248,7 +268,7 @@ class TimerScreenTest {
         settle()
         compose.onNodeWithText("New timer").assertExists()
         // The keypad shows the last time used.
-        compose.onNodeWithText("00h  01m  00s").assertExists()
+        assertEntry("00h", "01m", "00s")
         compose.onNode(hasSetTextAction() and hasText("Label")).performTextInput("Eggs")
         tap("6"); tap("0"); tap("0")
         tap("Start")

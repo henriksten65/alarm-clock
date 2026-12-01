@@ -71,8 +71,8 @@
     <string name="keypad_layout">Sifferknappar</string>
     <string name="keypad_phone">Telefon (1 2 3 överst)</string>
     <string name="keypad_calculator">Miniräknare (7 8 9 överst)</string>
-    <string name="keypad_layout_hint">För timern och inskrivna alarmtider. Miniräknarlayouten visar appens egna knappar när du skriver en alarmtid.</string>
-    <string name="type_time_hint">Skriv siffrorna, t.ex. 630 eller 1845</string>
+    <string name="keypad_layout_hint">För timern och inskrivna alarmtider.</string>
+    <string name="type_time_hint">Skriv t.ex. 630 eller 1845, eller tryck på timmen eller minuterna för att bara ändra dem</string>
     <string name="invalid_time">Ogiltig tid</string>
     <string name="am">fm</string>
     <string name="pm">em</string>
@@ -129,6 +129,9 @@
     <string name="add_minute">+1 min</string>
     <string name="paused">Pausad</string>
     <string name="delete_digit">Radera siffra</string>
+    <string name="change_hours">Ändra timmar</string>
+    <string name="change_minutes">Ändra minuter</string>
+    <string name="change_seconds">Ändra sekunder</string>
     <string name="hours_unit">h</string>
     <string name="minutes_unit">m</string>
     <string name="seconds_unit">s</string>

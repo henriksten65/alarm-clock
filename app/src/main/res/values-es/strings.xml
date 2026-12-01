@@ -73,8 +73,8 @@
     <string name="keypad_layout">Teclado numérico</string>
     <string name="keypad_phone">Teléfono (1 2 3 arriba)</string>
     <string name="keypad_calculator">Calculadora (7 8 9 arriba)</string>
-    <string name="keypad_layout_hint">Para el temporizador y las horas de alarma escritas. El diseño de calculadora muestra el teclado de la app al escribir una hora de alarma.</string>
-    <string name="type_time_hint">Escribe los dígitos, p. ej., 630 o 1845</string>
+    <string name="keypad_layout_hint">Para el temporizador y las horas de alarma escritas.</string>
+    <string name="type_time_hint">Escribe, p. ej., 630 o 1845, o toca la hora o los minutos para cambiar solo eso</string>
     <string name="invalid_time">Hora no válida</string>
     <string name="am">a. m.</string>
     <string name="pm">p. m.</string>
@@ -131,6 +131,9 @@
     <string name="add_minute">+1 min</string>
     <string name="paused">En pausa</string>
     <string name="delete_digit">Borrar dígito</string>
+    <string name="change_hours">Cambiar las horas</string>
+    <string name="change_minutes">Cambiar los minutos</string>
+    <string name="change_seconds">Cambiar los segundos</string>
     <string name="hours_unit">h</string>
     <string name="minutes_unit">m</string>
     <string name="seconds_unit">s</string>

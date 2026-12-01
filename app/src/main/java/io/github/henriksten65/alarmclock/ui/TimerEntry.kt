@@ -60,6 +60,19 @@ internal fun millisToTimerDigits(millis: Long): String {
     return "%02d%02d%02d".format(total / 3600, total / 60 % 60, total % 60).trimStart('0')
 }
 
+/**
+ * A timer's hours, minutes and seconds: typed as a whole, the digits fill in from the right
+ * ("130" is 1 min 30 s); each part takes 0–99.
+ */
+internal val TIMER_RULES = TimePartRules(
+    maxDigits = 6,
+    split = { d -> d.padStart(6, '0').chunked(2) },
+    join = { parts -> parts.joinToString("") { it.padStart(2, '0') }.trimStart('0') },
+)
+
+internal fun timerMillis(entry: TimeParts): Long =
+    ((entry.value(0) * 60L + entry.value(1)) * 60 + entry.value(2)) * 1000L
+
 
 @Composable
 internal fun TimerEntry(
@@ -74,21 +87,19 @@ internal fun TimerEntry(
     onLongPressPreset: (TimerPreset) -> Unit = {},
     onSavePreset: ((millis: Long, label: String) -> Unit)? = null,
 ) {
-    // Shows the last time used (or the edited timer's); typing replaces it (like the typed alarm time).
-    var digits by rememberSaveable { mutableStateOf(millisToTimerDigits(initialMillis)) }
-    var replaceOnType by rememberSaveable { mutableStateOf(true) }
-    var label by rememberSaveable { mutableStateOf(initialLabel) }
-    val millis = timerDigitsToMillis(digits)
-
-    fun type(key: String) {
-        val base = if (replaceOnType) "" else digits
-        replaceOnType = false
-        digits = (base + key).trimStart('0').take(6)
+    // Shows the last time used (or the edited timer's); typing replaces it (like the typed alarm
+    // time), and tapping the hours, minutes or seconds changes only that part.
+    var entry by rememberSaveable(stateSaver = TimeParts.Saver) {
+        mutableStateOf(TimeParts(TIMER_RULES.split(millisToTimerDigits(initialMillis))))
     }
+    var label by rememberSaveable { mutableStateOf(initialLabel) }
+    val millis = timerMillis(entry)
+
+    fun type(key: String) { entry = entry.type(key, TIMER_RULES) }
 
     fun backspace() {
-        replaceOnType = false
-        digits = digits.dropLast(1)
+        // Backspace deletes the last digit, also while the whole time is selected.
+        entry = entry.backspace(TIMER_RULES)
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -105,7 +116,7 @@ internal fun TimerEntry(
             )
         }
         val display = @Composable {
-            TimerEntryDisplay(digits, selected = replaceOnType)
+            TimerEntryDisplay(entry, onSelect = { entry = entry.select(it) })
         }
         val start = @Composable {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -119,7 +130,7 @@ internal fun TimerEntry(
                         onClick = {
                             onSavePreset(millis, label)
                             // The next digits start a new time instead of adding to the saved one.
-                            replaceOnType = true
+                            entry = entry.selectAll()
                         },
                         enabled = millis > 0,
                     ) {
@@ -161,19 +172,28 @@ internal fun TimerEntry(
     }
 }
 
-/** "00h 05m 00s", digits large and units small; highlighted like selected text while the next key replaces it. */
+/**
+ * "00h 05m 00s", digits large and units small; tapping a part selects it (see [TimePartsDisplay]).
+ * A part with one digit typed shows it with a leading zero, as the value it is.
+ */
 @Composable
-internal fun TimerEntryDisplay(digits: String, selected: Boolean) {
-    val d = digits.padStart(6, '0')
+internal fun TimerEntryDisplay(entry: TimeParts, onSelect: (Int) -> Unit) {
     val units = listOf(stringResource(R.string.hours_unit), stringResource(R.string.minutes_unit), stringResource(R.string.seconds_unit))
-    val text = buildAnnotatedString {
-        for (i in 0..2) {
-            if (i > 0) append("  ")
-            append(d.substring(i * 2, i * 2 + 2))
-            withStyle(SpanStyle(fontSize = MaterialTheme.typography.titleLarge.fontSize)) { append(units[i]) }
+    val unitSize = MaterialTheme.typography.titleLarge.fontSize
+    val texts = entry.parts.mapIndexed { i, part ->
+        buildAnnotatedString {
+            append(part.padStart(2, '0'))
+            withStyle(SpanStyle(fontSize = unitSize)) { append(units[i]) }
         }
     }
-    Text(text, style = MaterialTheme.typography.displayMedium, maxLines = 1, modifier = Modifier.selectedHighlight(selected))
+    TimePartsDisplay(
+        texts = texts,
+        entry = entry,
+        partLabels = listOf(stringResource(R.string.change_hours), stringResource(R.string.change_minutes), stringResource(R.string.change_seconds)),
+        onSelect = onSelect,
+        style = MaterialTheme.typography.displayMedium,
+        separator = " ",
+    )
 }
 
 /** "Eggs · 7:00", or just "7:00" without a label. */
