@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -135,16 +136,27 @@ fun RingScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                // As big as Dismiss and clearly a button: a filled surface with a primary border
+                // stands out on the primaryContainer background (a plain outline didn't), yet looks
+                // different from Dismiss so the two aren't mixed up.
+                OutlinedButton(
+                    onClick = onSnooze,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                ) {
                     if (snoozeText != null) {
-                        Text(snoozeText)
+                        Text(snoozeText, style = MaterialTheme.typography.titleLarge)
                     } else {
                         // "Snooze 10 min" and, below it, when that would ring again.
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(R.string.snooze_minutes, snoozeLength))
+                            Text(stringResource(R.string.snooze_minutes, snoozeLength), style = MaterialTheme.typography.titleLarge)
                             Text(
                                 stringResource(R.string.snooze_rings_again_at, formatTime(context, now + snoozeLength * 60_000L)),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     }
