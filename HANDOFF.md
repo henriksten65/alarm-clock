@@ -1,6 +1,6 @@
 # Handoff — Android Alarm Clock app
 
-_Written 2026-11-20, last updated 2026-12-01 (version 3.19). Read this first, then `README.md`._
+_Written 2026-11-20, last updated 2026-12-06 (version 3.20). Read this first, then `README.md`._
 
 ## 1. Goal
 
@@ -70,6 +70,9 @@ asks for features one at a time, tests them in the emulator, and then says
   landscape and the bigger text no longer fit Robolectric's default 320×470 dp screen. 342 tests.
 - **Version 3.19** (`versionCode 35`), tagged `v3.19` and released 2026-12-01: typed times can change only one part
   (tap the hour/minutes, Timer h/m/s; `ui/TimeParts.kt`); the alarm time dialog always uses the app keypad. 355 tests.
+- **Version 3.20** (`versionCode 36`), tagged `v3.20` and released 2026-12-06: the ring screen's Snooze / +1 min
+  button is 64 dp high like Dismiss, titleLarge text, surface fill + 2 dp primary border (the plain outline barely
+  showed on primaryContainer; the user's request). 355 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a

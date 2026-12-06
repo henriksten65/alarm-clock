@@ -3,6 +3,12 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
+## 3.20
+
+- The Snooze button on the ring screen is as large as Dismiss, with larger text, and now clearly
+  looks like a button (a filled background with a border instead of a thin outline that barely
+  showed). Same for +1 min when a timer rings.
+
 ## 3.19
 
 - Typed times (alarm Keyboard mode and the Timer): tap the hour or the minutes (on the Timer also
