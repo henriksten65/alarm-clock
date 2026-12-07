@@ -109,6 +109,7 @@
     <string name="use_default_sound">Padrão (das Configurações)</string>
     <string name="change">Alterar</string>
     <string name="missed_phone_off">O telefone estava desligado no horário do alarme</string>
+    <string name="missed_blocked">Bloqueado pelo modo de economia de energia ou pelas configurações de bateria do telefone</string>
     <string name="skip_next">Pular o próximo</string>
     <string name="skipping">Será pulado: %1$s</string>
     <string name="dont_skip">Não pular</string>

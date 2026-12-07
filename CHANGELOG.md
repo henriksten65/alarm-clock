@@ -3,6 +3,13 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
+## Unreleased
+
+- An alarm missed while the phone was on (a power saving mode or battery setting kept the app from
+  ringing, e.g. "super power saving mode" on some phones) no longer says "The phone was off when it
+  was due" in its "Missed alarm" notification, but "Blocked by the phone's power saving or battery
+  settings".
+
 ## 3.20
 
 - The Snooze button on the ring screen is as large as Dismiss, with larger text, and now clearly

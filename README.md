@@ -62,6 +62,10 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   "Stop ringing after" time rings as soon as the phone is back on; one missed by longer shows
   "Missed alarm: 07:30 · Label — The phone was off when it was due", and then a one-time alarm
   switches off and a repeating one waits for its next day. The same goes for snoozes
+- If the phone was on but didn't let the app ring (some makers' power saving modes stop every app
+  that isn't on their short list, e.g. "super power saving mode" on a Ulefone), the same happens
+  when the app next starts, with "Blocked by the phone's power saving or battery settings". The
+  app can't get around such a mode: add it to the mode's allowed apps, if the phone lets you
 - **Skip next** on a repeating alarm skips just its next ring ("Skipping Mon 07:30" with
   **Don't skip**); it rings as usual after that. Switching the alarm off or changing its time or
   days cancels the skip. A pending snooze still rings. The button can be hidden in

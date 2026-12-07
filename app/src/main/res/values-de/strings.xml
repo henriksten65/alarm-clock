@@ -107,6 +107,7 @@
     <string name="use_default_sound">Standard (aus den Einstellungen)</string>
     <string name="change">Ändern</string>
     <string name="missed_phone_off">Das Telefon war ausgeschaltet, als der Wecker klingeln sollte</string>
+    <string name="missed_blocked">Vom Energiesparmodus oder den Akkueinstellungen des Telefons blockiert</string>
     <string name="skip_next">Nächsten auslassen</string>
     <string name="skipping">%1$s wird ausgelassen</string>
     <string name="dont_skip">Nicht auslassen</string>

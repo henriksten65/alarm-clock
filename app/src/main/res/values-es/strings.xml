@@ -109,6 +109,7 @@
     <string name="use_default_sound">Predeterminado (de Ajustes)</string>
     <string name="change">Cambiar</string>
     <string name="missed_phone_off">El teléfono estaba apagado cuando debía sonar</string>
+    <string name="missed_blocked">Bloqueada por el modo de ahorro de energía o los ajustes de batería del teléfono</string>
     <string name="skip_next">Omitir la siguiente</string>
     <string name="skipping">Se omitirá: %1$s</string>
     <string name="dont_skip">No omitir</string>

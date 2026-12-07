@@ -14,6 +14,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import java.util.Locale
 import java.util.TimeZone
 
@@ -200,6 +202,20 @@ class AlarmSchedulerTest {
         val notification = shadowOf(notifications().single())
         assertEquals("Missed alarm: 06:15 · Work", notification.contentTitle)
         assertEquals("The phone was off when it was due", notification.contentText)
+    }
+
+    @Test
+    fun alarmMissedWhileThePhoneWasOnBlamesPowerSaving() {
+        // Up for two hours, so an alarm due an hour ago wasn't missed because the phone was off
+        // (on the user's Ulefone, "super power saving mode" kept it from ringing).
+        ShadowSystemClock.advanceBy(Duration.ofHours(2))
+        val alarm = add(Alarm(id = 1, hour = 6, minute = 15))
+        dueAgo(alarm, 60)
+        AlarmScheduler.rescheduleAll(context, catchUpMissed = true)
+
+        val notification = shadowOf(notifications().single())
+        assertEquals("Blocked by the phone's power saving or battery settings", notification.contentText)
+        assertFalse(repo.get(1)!!.enabled)
     }
 
     @Test

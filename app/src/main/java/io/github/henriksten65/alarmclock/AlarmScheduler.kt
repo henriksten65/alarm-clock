@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.content.edit
 
 /** Wraps AlarmManager. Uses setAlarmClock() so alarms are exact and fire even in Doze. */
@@ -59,6 +60,8 @@ object AlarmScheduler {
      * alarms), alarms whose time passed in the meantime are handled first: one missed by less
      * than the "stop ringing after" time rings now, late; one missed by more gets a "Missed
      * alarm" notification and then is switched off (one-time) or moves on to its next day.
+     * The notification says why: the phone was off, or (due after the phone last started) it was
+     * on but didn't let the app ring, e.g. a maker's power saving mode that stops most apps.
      *
      * Otherwise, a snooze that is still in the future is kept; one that already passed is dropped.
      */
@@ -66,13 +69,15 @@ object AlarmScheduler {
         val repository = AlarmRepository.getInstance(context)
         val now = System.currentTimeMillis()
         val ringLateWindow = AppSettings.getInstance(context).autoStopMinutes.value * 60_000L
+        val startedAt = now - SystemClock.elapsedRealtime()
         repository.alarms.value.filter { it.enabled }.forEach { alarm ->
             val due = if (catchUpMissed) dueTime(context, alarm.id) else null
             when {
                 // Rings right away (AlarmManager fires a time in the past immediately).
                 due != null && due <= now && now - due < ringLateWindow -> schedule(context, alarm, now)
                 due != null && due <= now -> {
-                    MissedNotice.alarm(context, alarm, context.getString(R.string.missed_phone_off))
+                    val why = if (due < startedAt) R.string.missed_phone_off else R.string.missed_blocked
+                    MissedNotice.alarm(context, alarm, context.getString(why))
                     if (alarm.repeats) {
                         resumeSchedule(context, alarm)
                     } else {

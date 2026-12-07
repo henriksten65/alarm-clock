@@ -109,6 +109,7 @@
     <string name="use_default_sound">Par défaut (des paramètres)</string>
     <string name="change">Modifier</string>
     <string name="missed_phone_off">Le téléphone était éteint à l\'heure prévue</string>
+    <string name="missed_blocked">Bloquée par le mode économie d\'énergie ou les réglages de batterie du téléphone</string>
     <string name="skip_next">Ignorer la prochaine</string>
     <string name="skipping">Ignorée : %1$s</string>
     <string name="dont_skip">Ne pas ignorer</string>

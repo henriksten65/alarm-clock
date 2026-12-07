@@ -276,6 +276,11 @@ Manifest: `AlarmReceiver`, `BootReceiver`, `AlarmService` and `RingActivity` are
 - **Missed while off**: after boot / app update (`catchUpMissed`; not on time/zone changes), an
   alarm whose stored due time passed rings now if less than the auto-stop time late, otherwise
   posts "Missed alarm … The phone was off when it was due" (one-time → off, repeating → next day).
+  If the due time is after the phone last started (`now - elapsedRealtime()`), the phone was on and
+  something stopped the app instead: the text is "Blocked by the phone's power saving or battery
+  settings" (`missed_blocked`). Reported 2026-12-07: a Ulefone in "super power saving mode" (only
+  whitelisted apps run; the system Clock still rang) — nothing an app can do; checked on the emulator
+  with `am force-stop` after setting an alarm.
 - **FGS type `systemExempted`** (14+): `mediaPlayback` can't start during the BOOT_COMPLETED
   allowance on Android 15+ (crash: "FGS type mediaPlayback not allowed to start from BOOT_COMPLETED").
 - **Weekdays as a `Calendar`-based bitmask**; `repeatDaily: true` migrates to all seven days.
