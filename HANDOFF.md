@@ -1,6 +1,6 @@
 # Handoff — Android Alarm Clock app
 
-_Written 2026-11-20, last updated 2026-12-06 (version 3.20). Read this first, then `README.md`._
+_Written 2026-11-20, last updated 2026-12-07 (version 3.21). Read this first, then `README.md`._
 
 ## 1. Goal
 
@@ -73,6 +73,10 @@ asks for features one at a time, tests them in the emulator, and then says
 - **Version 3.20** (`versionCode 36`), tagged `v3.20` and released 2026-12-06: the ring screen's Snooze / +1 min
   button is 64 dp high like Dismiss, titleLarge text, surface fill + 2 dp primary border (the plain outline barely
   showed on primaryContainer; the user's request). 355 tests.
+- **Version 3.21** (`versionCode 37`), tagged `v3.21` and pushed 2026-12-07, **no GitHub Release** (the user's choice):
+  a "Missed alarm" for an alarm due after the phone last started says "Blocked by the phone's power saving or
+  battery settings" instead of "The phone was off when it was due" (a Ulefone in super power saving mode; see §5).
+  356 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a

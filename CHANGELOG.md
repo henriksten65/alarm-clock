@@ -3,7 +3,7 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
-## Unreleased
+## 3.21
 
 - An alarm missed while the phone was on (a power saving mode or battery setting kept the app from
   ringing, e.g. "super power saving mode" on some phones) no longer says "The phone was off when it
