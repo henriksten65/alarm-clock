@@ -10,6 +10,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import java.time.OffsetDateTime
 
 /** [AlarmActions]: what saving, switching, deleting and restoring an alarm does, without the UI. */
 @RunWith(AndroidJUnit4::class)
@@ -32,6 +33,15 @@ class AlarmActionsTest {
         assertEquals(0L, saved.snoozedUntil)
         assertEquals(saved, repo.get(1))
         assertEquals(listOf(saved.nextRingMillis()), TestSupport.scheduledTimes())
+    }
+
+    @Test
+    fun switchedOnAgainItForgetsItsLastRingButAnEditKeepsIt() {
+        // Switching it off and on is how to get a ring back that a wrong clock used up.
+        val rang = OffsetDateTime.now().minusHours(1)
+        val alarm = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, lastRang = rang)
+        assertEquals(rang, AlarmActions.enable(context, alarm)!!.lastRang)
+        assertNull(AlarmActions.enable(context, alarm.copy(enabled = false))!!.lastRang)
     }
 
     @Test

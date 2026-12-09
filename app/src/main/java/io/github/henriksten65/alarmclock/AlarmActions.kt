@@ -11,10 +11,12 @@ object AlarmActions {
 
     /**
      * Saves [alarm] switched on, without a snooze, and schedules it. Returns the saved alarm, or
-     * null if AlarmManager refused (exact alarms not allowed); it's saved either way.
+     * null if AlarmManager refused (exact alarms not allowed); it's saved either way. Switched on
+     * again, it forgets which ring it had (so after setting a wrong clock right, it rings next at
+     * the time it now shows); saving an edit keeps it.
      */
     fun enable(context: Context, alarm: Alarm): Alarm? {
-        val enabled = alarm.copy(enabled = true, snoozedUntil = 0L)
+        val enabled = alarm.copy(enabled = true, snoozedUntil = 0L, lastRang = alarm.lastRang.takeIf { alarm.enabled })
         AlarmRepository.getInstance(context).upsert(enabled)
         return enabled.takeIf { AlarmScheduler.schedule(context, it) }
     }
