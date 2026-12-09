@@ -3,6 +3,18 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
+## Unreleased (eighth review round, 2026-12-09)
+
+- A repeating alarm no longer rings a second time the same morning when the clock is set back or
+  the time zone moves west after it rang (e.g. driving across a border). After crossing the date
+  line eastwards, the next morning still rings. Switching the alarm off and on again forgets which
+  ring it had.
+- A one-time alarm whose snooze the clock jumped past (moved forward by hand or by the network)
+  rings instead of being switched off silently.
+- A sound file that is slow to open (e.g. one a cloud app downloads first) no longer freezes the
+  ring screen or Settings; after 5 s the next sound is tried, as intended.
+- Developer: `tools/emulator/smoke.sh` (and the CI smoke job) passes again; it failed since 3.18.
+
 ## 3.21
 
 - An alarm missed while the phone was on (a power saving mode or battery setting kept the app from

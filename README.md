@@ -22,7 +22,8 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   keypad sits beside the time
 - Settings → **Alarm sound**: one of the phone's alarm sounds (system sound picker) or any audio
   file (document picker; the app keeps read access to it), used by alarms without their own sound.
-  Falls back to the default alarm sound if the chosen one can't be played. Read access to files no
+  Falls back to the default alarm sound if the chosen one can't be played, or takes more than
+  5 s to open and load (e.g. a file a cloud app downloads first). Read access to files no
   alarm uses any more is given back when the app starts. A ▶/■ button next to the sound (here and
   in the alarm's edit dialog) plays it on the alarm volume for up to 15 s; it stops when the sound
   changes, the dialog closes or the app leaves the screen, and says so if the sound can't be played
@@ -55,7 +56,9 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   gets a "Missed alarm" / "Missed timer" notification ("Stopped ringing when a timer went off");
   the newer one plays its own sound, at full volume
 - One-time alarms switch themselves off after ringing; repeating alarms reschedule for the next selected day
-- Alarms are re-registered after reboot, app update, and time / time-zone changes — and they
+- Alarms are re-registered after reboot, app update, and time / time-zone changes (a repeating alarm
+  that already rang doesn't ring a second time that morning when the clock is set back or the time
+  zone moves west; after crossing the date line eastwards, the new morning rings) — and they
   ring even if the phone restarted and hasn't been unlocked yet (Direct Boot: alarm data lives in
   device-protected storage; a built-in fallback sound plays if the chosen one can't be read yet)
 - If the phone was off (or restarting) when an alarm was due: an alarm missed by less than the
@@ -226,7 +229,7 @@ Run workflow), not on every push. With two emulators running, pick one: `ANDROID
 
 Lint treats warnings as errors (newer-version checks are left to Dependabot).
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 342 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 366 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |
