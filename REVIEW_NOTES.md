@@ -20,13 +20,10 @@ Decisions from code reviews, so later reviews don't raise them again. Newest fir
 - **A one-time alarm whose snooze passed is left as it is on a time change** (2026-12-09): its FIRE follows the
   TIME_SET broadcast. A ring blocked long ago is reported by the catch-up at the next app start or boot, as
   without the time change.
-- **`Alarm.lastRang` survives edits** (2026-12-09); only switching the alarm on again clears it.
-
-## Needs a decision (open)
-
-- **A ring from a wrong clock** (2026-12-09): if the phone's clock was fast when an alarm rang and is then set
-  right, the real occurrence with the same date and time is left out (`lastRang`, it looks like a ring that
-  already happened), unless the alarm is switched off and on. A fix that compared with "now" (4c0f120) was
-  reverted: as now moved on it skipped the real ring in its last 12 hours.
-- **An edit dialog opened before the ring and saved after it** writes back the old `lastRang` (also the old
-  skip/snooze, an older pattern); with a clock set back afterwards, that morning rings twice. Low.
+- **`Alarm.lastRang` survives edits** (2026-12-09); only switching the alarm on again clears it. An edit
+  saved after the alarm rang keeps the ring as stored, not the dialog's older copy.
+- **A ring from a wrong clock is taken as rung** (user's decision, 2026-12-09): if the phone's clock was fast
+  when an alarm rang and is then set right, the real occurrence with the same date and time is left out
+  (`lastRang`), unless the alarm is switched off and on. Only with a clock wrong by hours and automatic time
+  off. A fix comparing with "now" (4c0f120) was reverted: as now moved on, it skipped the real ring in its
+  last 12 hours. Don't retry that.

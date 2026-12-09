@@ -40,8 +40,19 @@ class AlarmActionsTest {
         // Switching it off and on is how to get a ring back that a wrong clock used up.
         val rang = OffsetDateTime.now().minusHours(1)
         val alarm = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, lastRang = rang)
-        assertEquals(rang, AlarmActions.enable(context, alarm)!!.lastRang)
+        repo.upsert(alarm)
+        assertEquals(rang, AlarmActions.enable(context, alarm.copy(label = "Edited"))!!.lastRang)
+        repo.upsert(alarm.copy(enabled = false))
         assertNull(AlarmActions.enable(context, alarm.copy(enabled = false))!!.lastRang)
+    }
+
+    @Test
+    fun anEditSavedAfterTheAlarmRangKeepsThatRing() {
+        // The dialog was opened at 06:59 (its copy has no ring); the alarm rang at 07:00; Save at 07:01.
+        val opened = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY)
+        val rang = OffsetDateTime.now().minusMinutes(1)
+        repo.upsert(opened.copy(lastRang = rang))
+        assertEquals(rang, AlarmActions.enable(context, opened.copy(label = "Work"))!!.lastRang)
     }
 
     @Test
