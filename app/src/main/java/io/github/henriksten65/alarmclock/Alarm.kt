@@ -4,6 +4,7 @@ import org.json.JSONObject
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -27,6 +28,10 @@ const val EXTRA_ALARM_ID = "io.github.henriksten65.alarmclock.EXTRA_ALARM_ID"
  * alarm sound from the settings.
  *
  * [snoozeMinutes] is this alarm's own snooze length, or null to use the one from the settings.
+ *
+ * [lastRang] is the regular occurrence of a repeating alarm that rang last, as a wall-clock date
+ * and time (not a snooze). It isn't picked again when it comes round once more: after the clock
+ * is set back, or the time zone moves west, the same morning's 07:00 would otherwise ring twice.
  */
 data class Alarm(
     val id: Int,
@@ -39,6 +44,7 @@ data class Alarm(
     val soundUri: String? = null,
     val skippedAt: Long = 0L,
     val snoozeMinutes: Int? = null,
+    val lastRang: LocalDateTime? = null,
 ) {
     val repeats: Boolean get() = days != 0
 
@@ -60,7 +66,10 @@ data class Alarm(
         return if (next == skippedAt) nextOccurrenceMillis(next) else next
     }
 
-    /** The next occurrence of the alarm's time (on a selected day), strictly after [fromMillis]; ignores [skippedAt]. */
+    /**
+     * The next occurrence of the alarm's time (on a selected day), strictly after [fromMillis];
+     * ignores [skippedAt], but never the occurrence that rang already ([lastRang]).
+     */
     fun nextOccurrenceMillis(fromMillis: Long = System.currentTimeMillis()): Long {
         // java.time, not Calendar: on a day when the clocks go forward, a time in the skipped hour
         // (02:30) becomes 03:30 that day only. Calendar kept the moved time for the following days
@@ -69,12 +78,27 @@ data class Alarm(
         val time = LocalTime.of(hour, minute)
         var date = Instant.ofEpochMilli(fromMillis).atZone(zone).toLocalDate()
         fun at(d: LocalDate) = ZonedDateTime.of(d, time, zone).toInstant().toEpochMilli()
-        if (at(date) <= fromMillis) date = date.plusDays(1)
-        if (repeats) {
+        fun toSelectedDay() {
             // At most 6 more days until we reach a selected weekday.
-            while (!isOnDay(date.dayOfWeek.toCalendarDay())) date = date.plusDays(1)
+            if (repeats) while (!isOnDay(date.dayOfWeek.toCalendarDay())) date = date.plusDays(1)
+        }
+        if (at(date) <= fromMillis) date = date.plusDays(1)
+        toSelectedDay()
+        if (LocalDateTime.of(date, time) == lastRang) {
+            date = date.plusDays(1)
+            toSelectedDay()
         }
         return at(date)
+    }
+
+    /**
+     * The latest wall-clock date and time of this alarm's time at or before [nowMillis], on any
+     * day: the occurrence that rings now (also when it rings late, after midnight, after a reboot).
+     */
+    fun occurrenceRingingAt(nowMillis: Long): LocalDateTime {
+        val now = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDateTime()
+        val today = LocalDateTime.of(now.toLocalDate(), LocalTime.of(hour, minute))
+        return if (today <= now) today else today.minusDays(1)
     }
 
     fun toJson(): JSONObject = JSONObject()
@@ -88,6 +112,7 @@ data class Alarm(
         .apply { if (soundUri != null) put("sound", soundUri) }
         .apply { if (skippedAt != 0L) put("skippedAt", skippedAt) }
         .apply { if (snoozeMinutes != null) put("snooze", snoozeMinutes) }
+        .apply { if (lastRang != null) put("rang", lastRang.toString()) }
 
     companion object {
         const val EVERY_DAY = 0b1111111
@@ -115,6 +140,8 @@ data class Alarm(
             soundUri = json.optString("sound").ifEmpty { null },
             skippedAt = json.optLong("skippedAt", 0L),
             snoozeMinutes = json.optInt("snooze", 0).takeIf { it > 0 },
+            // Only a guard against ringing twice: if it can't be read, it's simply left out.
+            lastRang = json.optString("rang").ifEmpty { null }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
         )
     }
 }

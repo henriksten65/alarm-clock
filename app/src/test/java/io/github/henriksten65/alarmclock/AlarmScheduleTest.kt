@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDateTime
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -216,6 +217,36 @@ class AlarmScheduleTest {
         val alarm = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.WEEKDAYS, skippedAt = millisOf(2026, 11, 23, 6, 30))
         assertFalse(alarm.isSkipping(now))
         assertEquals("2026-11-23 07:00 MON", describe(alarm.nextTriggerMillis(now)))
+    }
+
+    // --- An occurrence that rang already (clock set back, time zone moved west) ---
+
+    @Test
+    fun theOccurrenceThatRangIsNotPickedAgain() {
+        // Rang on Saturday at 07:00; the clock is then set back to 06:30.
+        val alarm = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, lastRang = LocalDateTime.of(2026, 11, 21, 7, 0))
+        assertEquals("2026-11-22 07:00 SUN", describe(alarm.nextTriggerMillis(millisOf(2026, 11, 21, 6, 30))))
+        // Only that one: set back by a whole day, Friday's 07:00 still rings.
+        assertEquals("2026-11-20 07:00 FRI", describe(alarm.nextTriggerMillis(millisOf(2026, 11, 20, 6, 30))))
+        // A new time for the alarm isn't the one that rang.
+        assertEquals("2026-11-21 08:00 SAT", describe(alarm.copy(hour = 8).nextTriggerMillis(millisOf(2026, 11, 21, 6, 30))))
+    }
+
+    @Test
+    fun theOccurrenceThatRangAndASkipAreBothLeftOut() {
+        val alarm = Alarm(
+            id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY,
+            lastRang = LocalDateTime.of(2026, 11, 21, 7, 0), skippedAt = millisOf(2026, 11, 22, 7, 0),
+        )
+        assertEquals("2026-11-23 07:00 MON", describe(alarm.nextTriggerMillis(millisOf(2026, 11, 21, 6, 30))))
+    }
+
+    @Test
+    fun theOccurrenceRingingIsTheLatestOneSoFar() {
+        val alarm = Alarm(id = 1, hour = 23, minute = 50)
+        assertEquals(LocalDateTime.of(2026, 11, 21, 23, 50), alarm.occurrenceRingingAt(millisOf(2026, 11, 21, 23, 50)))
+        // Ringing late, after midnight (after a reboot): still Saturday's.
+        assertEquals(LocalDateTime.of(2026, 11, 21, 23, 50), alarm.occurrenceRingingAt(millisOf(2026, 11, 22, 0, 5)))
     }
 
     // --- Snooze ---

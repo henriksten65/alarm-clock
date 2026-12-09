@@ -27,10 +27,15 @@ class AlarmReceiver : BroadcastReceiver() {
         if (!alarm.enabled) return
         UpcomingAlarm.hide(context, alarmId)
 
-        // Ringing now, so any snooze is used up (and a skip that has passed).
+        // Ringing now, so any snooze is used up (and a skip that has passed). A regular ring (not a
+        // snooze) is remembered, so a time change can't make this occurrence come round again.
         if (alarm.repeats) {
             val now = System.currentTimeMillis()
-            val updated = alarm.copy(snoozedUntil = 0L, skippedAt = alarm.skippedAt.takeIf { it > now } ?: 0L)
+            val updated = alarm.copy(
+                snoozedUntil = 0L,
+                skippedAt = alarm.skippedAt.takeIf { it > now } ?: 0L,
+                lastRang = if (alarm.snoozedUntil == 0L) alarm.occurrenceRingingAt(now) else alarm.lastRang,
+            )
             repository.upsert(updated)
             // Schedule the next selected day (offset by a minute so we never re-pick this occurrence).
             AlarmScheduler.schedule(context, updated, updated.nextTriggerMillis(now + 60_000L))
