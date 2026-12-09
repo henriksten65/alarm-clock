@@ -88,10 +88,10 @@ object AlarmScheduler {
                 }
                 alarm.snoozedUntil == 0L || alarm.isSnoozed(now) -> schedule(context, alarm)
                 alarm.repeats -> resumeSchedule(context, alarm)
-                // A one-time alarm whose snooze passed with the clock moved forward: AlarmManager rings it
-                // now anyway, but this can run first, and switched off that ring would do nothing.
-                !catchUpMissed -> schedule(context, alarm, now)
-                // No due time known (e.g. a backup restored on a new phone): it's long over.
+                // A one-time alarm whose snooze just passed with the clock moved forward: AlarmManager rings
+                // it now anyway, but this can run first, and switched off that ring would do nothing.
+                !catchUpMissed && now - alarm.snoozedUntil < ringLateWindow -> schedule(context, alarm, now)
+                // Long over (e.g. a backup restored on a new phone, or the ring was blocked long ago).
                 else -> switchOff(context, alarm)
             }
         }

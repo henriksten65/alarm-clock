@@ -161,6 +161,15 @@ class AlarmSchedulerTest {
     }
 
     @Test
+    fun aOneTimeAlarmWhoseSnoozePassedLongAgoIsSwitchedOffOnATimeChange() {
+        // E.g. its ring was blocked hours ago: ringing now, at some random time, would be wrong.
+        add(Alarm(id = 1, hour = 7, minute = 0, snoozedUntil = now() - 60 * minute))
+        AlarmScheduler.rescheduleAll(context, catchUpMissed = false)
+        assertEquals(Alarm(id = 1, hour = 7, minute = 0, enabled = false), repo.get(1))
+        assertTrue(TestSupport.scheduledTimes().isEmpty())
+    }
+
+    @Test
     fun aOneTimeAlarmWithAPassedSnoozeAndNoDueTimeIsSwitchedOffAfterBoot() {
         // E.g. restored from a backup on a new phone: long over.
         add(Alarm(id = 1, hour = 7, minute = 0, snoozedUntil = now() - minute))
