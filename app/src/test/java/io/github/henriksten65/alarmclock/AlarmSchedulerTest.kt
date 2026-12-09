@@ -150,9 +150,21 @@ class AlarmSchedulerTest {
     }
 
     @Test
-    fun rescheduleAllSwitchesOffAOneTimeAlarmWhoseSnoozePassed() {
+    fun aOneTimeAlarmWhoseSnoozePassedWithTheClockMovedForwardRingsNow() {
+        // AlarmManager rings it anyway; switched off first, that ring would do nothing.
         add(Alarm(id = 1, hour = 7, minute = 0, snoozedUntil = now() - minute))
+        val before = now()
         AlarmScheduler.rescheduleAll(context, catchUpMissed = false)
+        assertTrue(repo.get(1)!!.enabled)
+        val at = TestSupport.scheduledTimes().single()
+        assertTrue(at in before..now())
+    }
+
+    @Test
+    fun aOneTimeAlarmWithAPassedSnoozeAndNoDueTimeIsSwitchedOffAfterBoot() {
+        // E.g. restored from a backup on a new phone: long over.
+        add(Alarm(id = 1, hour = 7, minute = 0, snoozedUntil = now() - minute))
+        AlarmScheduler.rescheduleAll(context, catchUpMissed = true)
         assertEquals(Alarm(id = 1, hour = 7, minute = 0, enabled = false), repo.get(1))
         assertTrue(TestSupport.scheduledTimes().isEmpty())
     }
