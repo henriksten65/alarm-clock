@@ -15,7 +15,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -113,20 +114,20 @@ class ReceiversTest {
         // UTC+2, then UTC+1 (fixed offsets, no DST): the alarm that just rang is an hour ahead again.
         TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT-2"))
         val now = System.currentTimeMillis()
-        val rang = LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault()).truncatedTo(ChronoUnit.MINUTES)
+        val rang = OffsetDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault()).truncatedTo(ChronoUnit.MINUTES)
         repo.upsert(Alarm(id = 1, hour = rang.hour, minute = rang.minute, days = Alarm.EVERY_DAY))
         receive(AlarmReceiver.ACTION_FIRE, 1)
         assertEquals(rang, repo.get(1)!!.lastRang)
 
         TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT-1"))
         boot(Intent.ACTION_TIMEZONE_CHANGED)
-        val tomorrow = rang.plusDays(1).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val tomorrow = rang.toLocalDateTime().plusDays(1).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         assertEquals(listOf(tomorrow), TestSupport.scheduledTimes())
     }
 
     @Test
     fun aSnoozeRingIsNotTakenForTheRegularOne() {
-        val earlier = LocalDateTime.of(2026, 1, 1, 7, 0)
+        val earlier = OffsetDateTime.of(2026, 1, 1, 7, 0, 0, 0, ZoneOffset.ofHours(1))
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, snoozedUntil = System.currentTimeMillis(), lastRang = earlier))
         receive(AlarmReceiver.ACTION_FIRE, 1)
         assertEquals(earlier, repo.get(1)!!.lastRang)

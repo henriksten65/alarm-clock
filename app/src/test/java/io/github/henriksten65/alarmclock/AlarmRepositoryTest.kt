@@ -3,7 +3,8 @@ package io.github.henriksten65.alarmclock
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -65,7 +66,7 @@ class AlarmRepositoryTest {
         val alarm = Alarm(
             id = 7, hour = 6, minute = 45, label = "Work", enabled = false, days = Alarm.WEEKDAYS,
             snoozedUntil = 1_800_000_000_000L, soundUri = "content://media/audio/12", skippedAt = 1_800_000_600_000L,
-            snoozeMinutes = 15, lastRang = LocalDateTime.of(2026, 12, 9, 6, 45),
+            snoozeMinutes = 15, lastRang = OffsetDateTime.of(2026, 12, 9, 6, 45, 0, 0, ZoneOffset.ofHours(1)),
         )
         assertEquals(alarm, Alarm.fromJson(JSONObject(alarm.toJson().toString())))
     }

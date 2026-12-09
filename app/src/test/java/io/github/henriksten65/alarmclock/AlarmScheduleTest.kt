@@ -6,7 +6,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -224,7 +225,7 @@ class AlarmScheduleTest {
     @Test
     fun theOccurrenceThatRangIsNotPickedAgain() {
         // Rang on Saturday at 07:00; the clock is then set back to 06:30.
-        val alarm = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, lastRang = LocalDateTime.of(2026, 11, 21, 7, 0))
+        val alarm = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, lastRang = OffsetDateTime.of(2026, 11, 21, 7, 0, 0, 0, ZoneOffset.ofHours(1)))
         assertEquals("2026-11-22 07:00 SUN", describe(alarm.nextTriggerMillis(millisOf(2026, 11, 21, 6, 30))))
         // Only that one: set back by a whole day, Friday's 07:00 still rings.
         assertEquals("2026-11-20 07:00 FRI", describe(alarm.nextTriggerMillis(millisOf(2026, 11, 20, 6, 30))))
@@ -236,7 +237,7 @@ class AlarmScheduleTest {
     fun theOccurrenceThatRangAndASkipAreBothLeftOut() {
         val alarm = Alarm(
             id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY,
-            lastRang = LocalDateTime.of(2026, 11, 21, 7, 0), skippedAt = millisOf(2026, 11, 22, 7, 0),
+            lastRang = OffsetDateTime.of(2026, 11, 21, 7, 0, 0, 0, ZoneOffset.ofHours(1)), skippedAt = millisOf(2026, 11, 22, 7, 0),
         )
         assertEquals("2026-11-23 07:00 MON", describe(alarm.nextTriggerMillis(millisOf(2026, 11, 21, 6, 30))))
     }
@@ -244,9 +245,26 @@ class AlarmScheduleTest {
     @Test
     fun theOccurrenceRingingIsTheLatestOneSoFar() {
         val alarm = Alarm(id = 1, hour = 23, minute = 50)
-        assertEquals(LocalDateTime.of(2026, 11, 21, 23, 50), alarm.occurrenceRingingAt(millisOf(2026, 11, 21, 23, 50)))
+        val saturday = OffsetDateTime.of(2026, 11, 21, 23, 50, 0, 0, ZoneOffset.ofHours(1))
+        assertEquals(saturday, alarm.occurrenceRingingAt(millisOf(2026, 11, 21, 23, 50)))
         // Ringing late, after midnight (after a reboot): still Saturday's.
-        assertEquals(LocalDateTime.of(2026, 11, 21, 23, 50), alarm.occurrenceRingingAt(millisOf(2026, 11, 22, 0, 5)))
+        assertEquals(saturday, alarm.occurrenceRingingAt(millisOf(2026, 11, 22, 0, 5)))
+    }
+
+    @Test
+    fun theSameDateADayLaterAcrossTheDateLineRings() {
+        // Rang on Saturday at 07:00 in Samoa (UTC+13), then flew east to American Samoa (UTC-11):
+        // it's Friday afternoon again there, and Saturday 07:00 is a new morning, 24 hours later.
+        val alarm = Alarm(
+            id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY,
+            lastRang = OffsetDateTime.of(2026, 11, 21, 7, 0, 0, 0, ZoneOffset.ofHours(13)),
+        )
+        TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Pago_Pago"))
+        assertEquals("2026-11-21 07:00 SAT", describe(alarm.nextTriggerMillis(millisOf(2026, 11, 20, 16, 0))))
+        // Moved only a few hours west (to Hawaii, UTC-10, from UTC-4), the same 07:00 doesn't ring again.
+        val west = alarm.copy(lastRang = OffsetDateTime.of(2026, 11, 21, 7, 0, 0, 0, ZoneOffset.ofHours(-4)))
+        TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Honolulu"))
+        assertEquals("2026-11-22 07:00 SUN", describe(west.nextTriggerMillis(millisOf(2026, 11, 21, 3, 0))))
     }
 
     // --- Snooze ---

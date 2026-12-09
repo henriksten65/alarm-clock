@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Calendar
@@ -29,9 +30,11 @@ const val EXTRA_ALARM_ID = "io.github.henriksten65.alarmclock.EXTRA_ALARM_ID"
  *
  * [snoozeMinutes] is this alarm's own snooze length, or null to use the one from the settings.
  *
- * [lastRang] is the regular occurrence of a repeating alarm that rang last, as a wall-clock date
- * and time (not a snooze). It isn't picked again when it comes round once more: after the clock
- * is set back, or the time zone moves west, the same morning's 07:00 would otherwise ring twice.
+ * [lastRang] is the regular occurrence of a repeating alarm that rang last (not a snooze): its
+ * wall-clock date and time, and the time zone's offset then. When the clock is set back, or the
+ * time zone moves west, the same morning's 07:00 comes round again and would ring twice; it isn't
+ * picked again if it's less than [RINGS_AGAIN_AFTER_HOURS] after the ring. Crossing the date line
+ * eastwards also brings the same date back, but a whole day later: a new morning, which rings.
  */
 data class Alarm(
     val id: Int,
@@ -44,7 +47,7 @@ data class Alarm(
     val soundUri: String? = null,
     val skippedAt: Long = 0L,
     val snoozeMinutes: Int? = null,
-    val lastRang: LocalDateTime? = null,
+    val lastRang: OffsetDateTime? = null,
 ) {
     val repeats: Boolean get() = days != 0
 
@@ -84,7 +87,9 @@ data class Alarm(
         }
         if (at(date) <= fromMillis) date = date.plusDays(1)
         toSelectedDay()
-        if (LocalDateTime.of(date, time) == lastRang) {
+        if (lastRang != null && LocalDateTime.of(date, time) == lastRang.toLocalDateTime() &&
+            at(date) - lastRang.toInstant().toEpochMilli() < RINGS_AGAIN_AFTER_HOURS * 3_600_000L
+        ) {
             date = date.plusDays(1)
             toSelectedDay()
         }
@@ -93,12 +98,13 @@ data class Alarm(
 
     /**
      * The latest wall-clock date and time of this alarm's time at or before [nowMillis], on any
-     * day: the occurrence that rings now (also when it rings late, after midnight, after a reboot).
+     * day: the occurrence that rings now (also when it rings late, after midnight, after a reboot),
+     * with the time zone's offset now.
      */
-    fun occurrenceRingingAt(nowMillis: Long): LocalDateTime {
-        val now = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDateTime()
+    fun occurrenceRingingAt(nowMillis: Long): OffsetDateTime {
+        val now = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault())
         val today = LocalDateTime.of(now.toLocalDate(), LocalTime.of(hour, minute))
-        return if (today <= now) today else today.minusDays(1)
+        return (if (today <= now.toLocalDateTime()) today else today.minusDays(1)).atOffset(now.offset)
     }
 
     fun toJson(): JSONObject = JSONObject()
@@ -116,6 +122,8 @@ data class Alarm(
 
     companion object {
         const val EVERY_DAY = 0b1111111
+        /** See [lastRang]: the same occurrence this much later is a new day (e.g. across the date line). */
+        const val RINGS_AGAIN_AFTER_HOURS = 12
         val WEEKDAYS = listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY)
             .fold(0) { acc, d -> acc or dayBit(d) }
         val WEEKEND = dayBit(Calendar.SATURDAY) or dayBit(Calendar.SUNDAY)
@@ -141,7 +149,7 @@ data class Alarm(
             skippedAt = json.optLong("skippedAt", 0L),
             snoozeMinutes = json.optInt("snooze", 0).takeIf { it > 0 },
             // Only a guard against ringing twice: if it can't be read, it's simply left out.
-            lastRang = json.optString("rang").ifEmpty { null }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
+            lastRang = json.optString("rang").ifEmpty { null }?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() },
         )
     }
 }
