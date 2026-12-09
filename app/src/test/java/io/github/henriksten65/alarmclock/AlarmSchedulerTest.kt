@@ -150,23 +150,15 @@ class AlarmSchedulerTest {
     }
 
     @Test
-    fun aOneTimeAlarmWhoseSnoozePassedWithTheClockMovedForwardRingsNow() {
-        // AlarmManager rings it anyway; switched off first, that ring would do nothing.
-        add(Alarm(id = 1, hour = 7, minute = 0, snoozedUntil = now() - minute))
-        val before = now()
-        AlarmScheduler.rescheduleAll(context, catchUpMissed = false)
-        assertTrue(repo.get(1)!!.enabled)
-        val at = TestSupport.scheduledTimes().single()
-        assertTrue(at in before..now())
-    }
-
-    @Test
-    fun aOneTimeAlarmWhoseSnoozePassedLongAgoIsSwitchedOffOnATimeChange() {
-        // E.g. its ring was blocked hours ago: ringing now, at some random time, would be wrong.
-        add(Alarm(id = 1, hour = 7, minute = 0, snoozedUntil = now() - 60 * minute))
-        AlarmScheduler.rescheduleAll(context, catchUpMissed = false)
-        assertEquals(Alarm(id = 1, hour = 7, minute = 0, enabled = false), repo.get(1))
-        assertTrue(TestSupport.scheduledTimes().isEmpty())
+    fun aTimeChangeLeavesAOneTimeAlarmWhoseSnoozePassedToAlarmManager() {
+        // The clock moved forward past the snooze (by any amount): AlarmManager's ring follows this
+        // broadcast, and must find the alarm still on. A ring blocked long ago is left for the catch-up.
+        listOf(1, 60).forEach { minutesAgo ->
+            val alarm = add(Alarm(id = 1, hour = 7, minute = 0, snoozedUntil = now() - minutesAgo * minute))
+            AlarmScheduler.rescheduleAll(context, catchUpMissed = false)
+            assertEquals(alarm, repo.get(1))
+            assertTrue(TestSupport.scheduledTimes().isEmpty())
+        }
     }
 
     @Test

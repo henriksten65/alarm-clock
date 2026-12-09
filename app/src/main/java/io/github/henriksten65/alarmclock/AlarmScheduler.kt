@@ -64,7 +64,7 @@ object AlarmScheduler {
      * on but didn't let the app ring, e.g. a maker's power saving mode that stops most apps.
      *
      * Otherwise, a snooze that is still in the future is kept; one that already passed is dropped
-     * (a repeating alarm) or rings now (a one-time alarm, after the clock moved forward past it).
+     * (a repeating alarm) or left to AlarmManager (a one-time alarm: see below).
      */
     fun rescheduleAll(context: Context, catchUpMissed: Boolean) {
         val repository = AlarmRepository.getInstance(context)
@@ -88,10 +88,12 @@ object AlarmScheduler {
                 }
                 alarm.snoozedUntil == 0L || alarm.isSnoozed(now) -> schedule(context, alarm)
                 alarm.repeats -> resumeSchedule(context, alarm)
-                // A one-time alarm whose snooze just passed with the clock moved forward: AlarmManager rings
-                // it now anyway, but this can run first, and switched off that ring would do nothing.
-                !catchUpMissed && now - alarm.snoozedUntil < ringLateWindow -> schedule(context, alarm, now)
-                // Long over (e.g. a backup restored on a new phone, or the ring was blocked long ago).
+                // A one-time alarm whose snooze passed, after a time change: left as it is. If the clock moved
+                // forward past it, AlarmManager rings it now (its broadcast comes just after this one;
+                // switched off, that ring would do nothing). If its ring was blocked earlier, the catch-up
+                // at the next start reports it, as it would without the time change.
+                !catchUpMissed -> Unit
+                // No due time known (e.g. a backup restored on a new phone): it's long over.
                 else -> switchOff(context, alarm)
             }
         }
