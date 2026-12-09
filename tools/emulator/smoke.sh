@@ -41,7 +41,8 @@ $UI has "Add timer" && { tap "Add timer"; sleep 1; }
 tap 5; tap Start
 for _ in $(seq 20); do top | grep -q RingActivity && break; sleep 1; done
 top | grep -q RingActivity || fail "the ring screen didn't open"
-wait_for "Time's up: 0:05 timer" 5 || fail "the ring screen doesn't say what rang"
+# "Time's up" with the timer's name below it, as separate texts (since 3.18).
+wait_for "0:05 timer" 5 && $UI has "Time's up" || fail "the ring screen doesn't say what rang"
 $ADB shell dumpsys audio | grep -q "state:started.*usage=USAGE_ALARM" || fail "no alarm sound is playing"
 
 step "stopping it"
