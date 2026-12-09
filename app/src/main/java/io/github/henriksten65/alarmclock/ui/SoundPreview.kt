@@ -29,6 +29,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.henriksten65.alarmclock.AlarmPlayer
 import io.github.henriksten65.alarmclock.AlarmService
 import io.github.henriksten65.alarmclock.AlarmSound
 import io.github.henriksten65.alarmclock.R
@@ -75,14 +76,33 @@ internal class SoundPreviewPlayer(
 
     val isPlaying: Boolean get() = player != null
 
+    /** Players whose file is being opened in the background; released when that ends, not before. */
+    private val opening = mutableSetOf<MediaPlayer>()
+
     fun play(uri: Uri) {
         stop()
         audio.requestAudioFocus(focus)
         val mediaPlayer = MediaPlayer()
         player = mediaPlayer
+        mediaPlayer.setAudioAttributes(AlarmSound.audioAttributes)
+        handler.postDelayed(timeout, PREVIEW_MILLIS)
+        // A file from a cloud app may download first: not on the main thread (see AlarmPlayer.openInBackground).
+        opening += mediaPlayer
+        AlarmPlayer.openInBackground {
+            val opened = runCatching { mediaPlayer.setDataSource(context, uri) }.isSuccess
+            handler.post { onOpened(mediaPlayer, opened) }
+        }
+    }
+
+    private fun onOpened(mediaPlayer: MediaPlayer, opened: Boolean) {
+        opening -= mediaPlayer
+        if (player !== mediaPlayer) {
+            // Stopped while it was opening.
+            mediaPlayer.release()
+            return
+        }
         try {
-            mediaPlayer.setAudioAttributes(AlarmSound.audioAttributes)
-            mediaPlayer.setDataSource(context, uri)
+            check(opened)
             mediaPlayer.setOnPreparedListener { if (player === it) it.start() }
             mediaPlayer.setOnCompletionListener { if (player === it) { stop(); onStopped() } }
             mediaPlayer.setOnErrorListener { mp, _, _ ->
@@ -90,7 +110,6 @@ internal class SoundPreviewPlayer(
                 true
             }
             mediaPlayer.prepareAsync()
-            handler.postDelayed(timeout, PREVIEW_MILLIS)
         } catch (e: Exception) {
             stop()
             onStopped()
@@ -100,7 +119,7 @@ internal class SoundPreviewPlayer(
 
     fun stop() {
         handler.removeCallbacks(timeout)
-        player?.let { runCatching { it.stop() }; it.release() }
+        player?.takeIf { it !in opening }?.let { runCatching { it.stop() }; it.release() }
         if (player != null) audio.abandonAudioFocusRequest(focus)
         player = null
     }

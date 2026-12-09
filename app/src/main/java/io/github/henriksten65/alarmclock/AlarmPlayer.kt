@@ -95,8 +95,13 @@ class AlarmPlayer(private val context: Context, private val handler: Handler) {
     fun stop() {
         handler.removeCallbacks(prepareTimeout)
         handler.removeCallbacks(rampStep)
-        player?.run {
-            stop()
+        dropPlayer()
+    }
+
+    /** Releases the current player, unless its file is still being opened: [onOpened] releases it then. */
+    private fun dropPlayer() {
+        player?.takeIf { it !in opening }?.run {
+            runCatching { stop() }
             release()
         }
         player = null
@@ -122,37 +127,53 @@ class AlarmPlayer(private val context: Context, private val handler: Handler) {
         focusRequest = request
     }
 
+    /** Players whose file is being opened in the background (see [openInBackground]). */
+    private val opening = mutableSetOf<MediaPlayer>()
+
     /**
      * Loads the next sound from [sources] in the background (not on the main thread, which a slow
      * file would block) and plays it when ready. If it can't be read, fails while playing, or takes
-     * longer than [PREPARE_TIMEOUT_MILLIS], the next one is tried.
+     * longer than [PREPARE_TIMEOUT_MILLIS] to open and load, the next one is tried.
      */
     private fun playNext() {
         handler.removeCallbacks(prepareTimeout)
-        player?.release()
-        player = null
-        while (nextSource < sources.size) {
-            val mediaPlayer = MediaPlayer()
-            try {
-                mediaPlayer.apply {
-                    setAudioAttributes(AlarmSound.audioAttributes)
-                    // Keeps the phone awake while it loads and plays (the timeouts and the ramp wait on a Handler).
-                    setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
-                    setDataSource(context, sources[nextSource++])
-                    isLooping = true
-                    setOnPreparedListener { onPrepared(it) }
-                    setOnErrorListener { _, _, _ ->
-                        playNext()
-                        true
-                    }
-                    prepareAsync()
+        dropPlayer()
+        if (nextSource >= sources.size) return
+        val source = sources[nextSource++]
+        val mediaPlayer = MediaPlayer().apply {
+            setAudioAttributes(AlarmSound.audioAttributes)
+            // Keeps the phone awake while it loads and plays (the timeouts and the ramp wait on a Handler).
+            setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
+        }
+        player = mediaPlayer
+        opening += mediaPlayer
+        handler.postDelayed(prepareTimeout, PREPARE_TIMEOUT_MILLIS)
+        openInBackground {
+            val opened = runCatching { mediaPlayer.setDataSource(context, source) }.isSuccess
+            handler.post { onOpened(mediaPlayer, opened) }
+        }
+    }
+
+    private fun onOpened(mediaPlayer: MediaPlayer, opened: Boolean) {
+        opening -= mediaPlayer
+        if (mediaPlayer !== player) {
+            // Stopped, or given up for the next sound, while it was opening.
+            mediaPlayer.release()
+            return
+        }
+        try {
+            check(opened)
+            mediaPlayer.apply {
+                isLooping = true
+                setOnPreparedListener { onPrepared(it) }
+                setOnErrorListener { _, _, _ ->
+                    playNext()
+                    true
                 }
-                player = mediaPlayer
-                handler.postDelayed(prepareTimeout, PREPARE_TIMEOUT_MILLIS)
-                return
-            } catch (e: Exception) {
-                mediaPlayer.release()
+                prepareAsync()
             }
+        } catch (e: Exception) {
+            playNext()
         }
     }
 
@@ -168,6 +189,15 @@ class AlarmPlayer(private val context: Context, private val handler: Handler) {
     }
 
     companion object {
+        /**
+         * Runs a sound's `setDataSource` away from the main thread: for a content URI it opens the
+         * file there and then, and the app holding it (e.g. a cloud app) may download it first. That
+         * would freeze the ring screen and keep [PREPARE_TIMEOUT_MILLIS] from ever running. A thread
+         * per sound, so one that never returns doesn't hold up the next. Tests run it right away.
+         */
+        @VisibleForTesting
+        internal var openInBackground: (Runnable) -> Unit = { Thread(it, "sound-open").start() }
+
         const val PREPARE_TIMEOUT_MILLIS = 5_000L
         /** Gradually louder: from this share of the alarm volume to all of it in [RAMP_MILLIS]. */
         const val RAMP_START_VOLUME = 0.1f

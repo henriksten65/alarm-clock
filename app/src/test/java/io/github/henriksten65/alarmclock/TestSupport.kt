@@ -30,6 +30,8 @@ object TestSupport {
         setRingingAlarmId(null)
         RingWakeLock.release()
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        // Sound files open right away (posting back to the main looper as usual), not on a thread.
+        AlarmPlayer.openInBackground = { it.run() }
     }
 
     /** Simulates the app process being restarted: the singletons re-read what was saved. */

@@ -207,6 +207,31 @@ class AlarmServiceTest {
     }
 
     @Test
+    fun aSoundFileThatNeverOpensIsReplacedByTheNextOne() {
+        // E.g. a cloud app downloading the file: setDataSource doesn't return (it runs on a thread of its own).
+        val stuck = Uri.parse("content://media/external/audio/media/stuck")
+        val held = mutableListOf<Runnable>()
+        AlarmPlayer.openInBackground = { if (held.isEmpty()) held += it else it.run() }
+        playable(fallbackUri)
+        TestSupport.settings.setAlarmSoundUri(stuck.toString())
+        repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
+        val service = start(1).get()
+        assertEquals(1, held.size)
+        assertFalse(player(service)!!.isPlaying)
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AlarmPlayer.PREPARE_TIMEOUT_MILLIS))
+        val player = player(service)!!
+        assertTrue(player.isPlaying)
+        // The next sounds are tried (here only the built-in one can be played).
+        assertEquals(DataSource.toDataSource(context, fallbackUri), shadowOf(player).dataSource)
+
+        // When the stuck file finally opens, it's let go and the sound playing now keeps playing.
+        held.single().run()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(player(service) === player && player.isPlaying)
+    }
+
+    @Test
     fun takesAudioFocusWhileRinging() {
         playable(fallbackUri)
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
