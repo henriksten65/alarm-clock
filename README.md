@@ -229,7 +229,7 @@ Run workflow), not on every push. With two emulators running, pick one: `ANDROID
 
 Lint treats warnings as errors (newer-version checks are left to Dependabot).
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 366 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 367 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |

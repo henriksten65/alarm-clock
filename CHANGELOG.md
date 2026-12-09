@@ -3,7 +3,7 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
-## Unreleased (eighth review round, 2026-12-09)
+## 3.22
 
 - A repeating alarm no longer rings a second time the same morning when the clock is set back or
   the time zone moves west after it rang (e.g. driving across a border). After crossing the date

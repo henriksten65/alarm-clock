@@ -1,6 +1,6 @@
 # Handoff — Android Alarm Clock app
 
-_Written 2026-11-20, last updated 2026-12-07 (version 3.21). Read this first, then `README.md`._
+_Written 2026-11-20, last updated 2026-12-09 (version 3.22). Read this first, then `README.md`._
 
 ## 1. Goal
 
@@ -77,18 +77,21 @@ asks for features one at a time, tests them in the emulator, and then says
   a "Missed alarm" for an alarm due after the phone last started says "Blocked by the phone's power saving or
   battery settings" instead of "The phone was off when it was due" (a Ulefone in super power saving mode; see §5).
   356 tests.
-- **Eighth review round (2026-12-09, after 3.21, committed, no version yet):** four review → fix rounds
+- **Version 3.22** (`versionCode 38`), tagged `v3.22` and pushed 2026-12-09, no GitHub Release (not asked): the
+  eighth review round below. 367 tests.
+- **Eighth review round (2026-12-09, version 3.22):** four review → fix rounds
   (`/review-fix-loop`, high effort). `Alarm.lastRang` (OffsetDateTime, JSON `"rang"`): the regular occurrence of a
   repeating alarm that last rang (set in `AlarmReceiver.onAlarmFired`, not for snooze rings);
   `nextOccurrenceMillis` leaves out the same wall-clock date-time if it's < 12 h after that ring
   (`RINGS_AGAIN_AFTER_HOURS`; across the date line it's ~24 h, a new morning); `AlarmActions.enable` clears it
-  when the alarm was off. `rescheduleAll` without catch-up leaves a one-time alarm whose snooze passed as it is
+  when the alarm was off and otherwise takes it from the saved alarm (an edit dialog's copy may predate the ring). `rescheduleAll` without catch-up leaves a one-time alarm whose snooze passed as it is
   (AlarmManager's FIRE follows TIME_SET; switched off, it rang nothing). `AlarmPlayer.openInBackground`: sound
   files open on a thread per sound (ringing and the preview), a player still opening is released when its open
   ends; tests run it inline (`TestSupport.resetAppState`). `smoke.sh` fixed. Checked on the emulator: zone
   Stockholm → London after a ring (`cmd alarm set-timezone`) keeps tomorrow; switch off/on clears `rang`; a
   snoozed one-time alarm rings after `cmd alarm set-time` +20 min (set `auto_time` 0 first, 1 afterwards);
-  preview ▶/■; smoke.sh. A fast-clock tweak (4c0f120) was reverted: open questions in `REVIEW_NOTES.md`. 366 tests.
+  preview ▶/■; smoke.sh; an edit saved keeps `rang`. A fast-clock tweak (4c0f120) was reverted; the user decided
+  the wrong-clock case stays (see `REVIEW_NOTES.md`). 367 tests.
 - **After 3.13 (2026-11-28, committed, no version yet):** a code review's fixes: alarms in the skipped DST hour
   (java.time in `Alarm.nextOccurrenceMillis`); Timer/Stopwatch notification taps (tab intents got a `tab://` data
   URI, they collided with alarms 1/2's "next alarm" intents); audio focus while ringing; `prepareAsync` with a
@@ -166,7 +169,7 @@ asks for features one at a time, tests them in the emulator, and then says
 - GitHub Releases with the signed APK are kept for the **last three versions only** (older ones deleted
   2026-11-29 at the user's request; the git tags stay); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **366**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **367**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Version history: **`CHANGELOG.md`** (moved out of this file 2026-11-29). The 3.8 keypad easter egg is left
