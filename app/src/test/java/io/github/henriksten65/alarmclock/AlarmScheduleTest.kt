@@ -252,6 +252,17 @@ class AlarmScheduleTest {
     }
 
     @Test
+    fun aRingFromAClockThatWasDaysFastIsIgnored() {
+        // The clock was two days fast: it rang at "Monday 07:00" on Saturday. Set right, Monday rings.
+        val alarm = Alarm(
+            id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY,
+            lastRang = OffsetDateTime.of(2026, 11, 23, 7, 0, 0, 0, ZoneOffset.ofHours(1)),
+        )
+        val sunday = millisOf(2026, 11, 22, 8, 0)
+        assertEquals("2026-11-23 07:00 MON", describe(alarm.nextTriggerMillis(sunday)))
+    }
+
+    @Test
     fun theSameDateADayLaterAcrossTheDateLineRings() {
         // Rang on Saturday at 07:00 in Samoa (UTC+13), then flew east to American Samoa (UTC-11):
         // it's Friday afternoon again there, and Saturday 07:00 is a new morning, 24 hours later.

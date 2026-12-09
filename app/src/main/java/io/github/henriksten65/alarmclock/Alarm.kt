@@ -35,6 +35,7 @@ const val EXTRA_ALARM_ID = "io.github.henriksten65.alarmclock.EXTRA_ALARM_ID"
  * time zone moves west, the same morning's 07:00 comes round again and would ring twice; it isn't
  * picked again if it's less than [RINGS_AGAIN_AFTER_HOURS] after the ring. Crossing the date line
  * eastwards also brings the same date back, but a whole day later: a new morning, which rings.
+ * A ring that far in the clock's future came from a clock that was wrong (days fast), and is ignored.
  */
 data class Alarm(
     val id: Int,
@@ -87,13 +88,19 @@ data class Alarm(
         }
         if (at(date) <= fromMillis) date = date.plusDays(1)
         toSelectedDay()
-        if (lastRang != null && LocalDateTime.of(date, time) == lastRang.toLocalDateTime() &&
-            at(date) - lastRang.toInstant().toEpochMilli() < RINGS_AGAIN_AFTER_HOURS * 3_600_000L
-        ) {
+        if (hasRung(LocalDateTime.of(date, time), at(date), fromMillis)) {
             date = date.plusDays(1)
             toSelectedDay()
         }
         return at(date)
+    }
+
+    /** Whether the occurrence at [local] ([millis]) is the one that rang (see [lastRang]). */
+    private fun hasRung(local: LocalDateTime, millis: Long, fromMillis: Long): Boolean {
+        val rang = lastRang ?: return false
+        val rangAt = rang.toInstant().toEpochMilli()
+        val within = RINGS_AGAIN_AFTER_HOURS * 3_600_000L
+        return local == rang.toLocalDateTime() && millis - rangAt < within && rangAt - fromMillis < within
     }
 
     /**
