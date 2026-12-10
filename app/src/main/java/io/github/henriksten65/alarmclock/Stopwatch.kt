@@ -21,7 +21,9 @@ enum class StopwatchStatus { IDLE, RUNNING, PAUSED }
  * [startElapsed] ([SystemClock.elapsedRealtime], so clock changes don't affect it);
  * [startWall] is the same moment on the wall clock, for after a reboot, when elapsed time
  * starts again from 0 ([bootCount] tells). While PAUSED, [pausedMillis] is the time so far.
- * [laps] are the total times at each "Lap", oldest first.
+ * [laps] are the total times at each "Lap", oldest first. Past [Stopwatch.MAX_LAPS] the oldest are
+ * dropped: [lapsDropped] of them, the last of which ended at [droppedTotal] (the start of [laps]'
+ * first lap), so laps keep their numbers and lap times.
  */
 data class StopwatchState(
     val status: StopwatchStatus = StopwatchStatus.IDLE,
@@ -30,7 +32,12 @@ data class StopwatchState(
     val bootCount: Int = 0,
     val pausedMillis: Long = 0L,
     val laps: List<Long> = emptyList(),
+    val lapsDropped: Int = 0,
+    val droppedTotal: Long = 0L,
 ) {
+    /** The number of the last lap noted (0 if none). */
+    val lapCount: Int get() = lapsDropped + laps.size
+
     fun elapsed(nowElapsed: Long = SystemClock.elapsedRealtime()): Long = when (status) {
         StopwatchStatus.RUNNING -> (nowElapsed - startElapsed).coerceAtLeast(0L)
         StopwatchStatus.PAUSED -> pausedMillis
@@ -44,6 +51,8 @@ data class StopwatchState(
         .put("bootCount", bootCount)
         .put("paused", pausedMillis)
         .put("laps", JSONArray(laps))
+        .put("lapsDropped", lapsDropped)
+        .put("droppedTotal", droppedTotal)
 
     companion object {
         fun fromJson(o: JSONObject): StopwatchState {
@@ -55,6 +64,8 @@ data class StopwatchState(
                 bootCount = o.optInt("bootCount"),
                 pausedMillis = o.optLong("paused"),
                 laps = if (laps == null) emptyList() else List(laps.length()) { laps.getLong(it) },
+                lapsDropped = o.optInt("lapsDropped"),
+                droppedTotal = o.optLong("droppedTotal"),
             )
         }
     }
@@ -96,7 +107,16 @@ object Stopwatch {
     fun lap(context: Context) {
         val state = state(context).value
         if (state.status != StopwatchStatus.RUNNING) return
-        save(context, state.copy(laps = (state.laps + state.elapsed()).takeLast(MAX_LAPS)))
+        val laps = state.laps + state.elapsed()
+        val drop = (laps.size - MAX_LAPS).coerceAtLeast(0)
+        save(
+            context,
+            if (drop == 0) {
+                state.copy(laps = laps)
+            } else {
+                state.copy(laps = laps.drop(drop), lapsDropped = state.lapsDropped + drop, droppedTotal = laps[drop - 1])
+            },
+        )
     }
 
     fun reset(context: Context) {
@@ -178,7 +198,7 @@ object Stopwatch {
             context, CHANNEL_ID, R.drawable.ic_stopwatch, openTabIntent(context, MainActivity.TAB_STOPWATCH, 2),
         )
         if (state.laps.isNotEmpty()) {
-            builder.setSubText(context.getString(R.string.lap_number, state.laps.size + if (running) 1 else 0))
+            builder.setSubText(context.getString(R.string.lap_number, state.lapCount + if (running) 1 else 0))
         }
         if (running) {
             // The chronometer counts from "when" on the wall clock.

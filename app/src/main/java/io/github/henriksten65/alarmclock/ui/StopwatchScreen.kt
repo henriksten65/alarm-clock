@@ -57,13 +57,14 @@ fun StopwatchScreen(modifier: Modifier = Modifier) {
     // Newest first, each with its own time and the total: (number, lap time, total). The lap
     // in progress is on top while there are laps.
     val laps = buildList {
-        var previous = 0L
+        // Past Stopwatch.MAX_LAPS the oldest laps are dropped; the rest keep their numbers.
+        var previous = state.droppedTotal
         state.laps.forEachIndexed { i, total ->
-            add(Triple(i + 1, total - previous, total))
+            add(Triple(state.lapsDropped + i + 1, total - previous, total))
             previous = total
         }
         if (state.laps.isNotEmpty() && state.status != StopwatchStatus.IDLE) {
-            add(Triple(state.laps.size + 1, elapsed - previous, elapsed))
+            add(Triple(state.lapCount + 1, elapsed - previous, elapsed))
         }
     }.asReversed()
 

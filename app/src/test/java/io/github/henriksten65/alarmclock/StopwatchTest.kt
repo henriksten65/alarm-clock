@@ -90,6 +90,22 @@ class StopwatchTest {
     }
 
     @Test
+    fun lapsPastTheLimitKeepTheirNumbersAndTimes() {
+        Stopwatch.start(context)
+        setState(state().copy(laps = List(Stopwatch.MAX_LAPS) { (it + 1) * 1_000L }))
+        pass(2_000)
+        Stopwatch.lap(context)
+        val s = state()
+        assertEquals(Stopwatch.MAX_LAPS, s.laps.size)
+        assertEquals(1, s.lapsDropped)
+        // The first kept lap (lap 2) started where the dropped lap 1 ended.
+        assertEquals(1_000L, s.droppedTotal)
+        assertEquals(2_000L, s.laps.first())
+        assertEquals(Stopwatch.MAX_LAPS + 1, s.lapCount)
+        assertEquals(s, StopwatchState.fromJson(s.toJson()))
+    }
+
+    @Test
     fun resetClearsTimeAndLapsAndTheNotification() {
         Stopwatch.start(context)
         pass(4_000)
