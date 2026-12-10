@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -76,9 +76,7 @@ import io.github.henriksten65.alarmclock.Ringing
 import io.github.henriksten65.alarmclock.Timer
 import io.github.henriksten65.alarmclock.timeUntilText
 import java.util.Calendar
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
@@ -88,6 +86,42 @@ private const val UNDO_TIMEOUT_MILLIS = 15_000L
 
 /** The id of an alarm being added that isn't saved yet (saved alarms have ids from 1). */
 private const val NEW_ALARM_ID = 0
+
+/**
+ * The "Alarm deleted · Undo" snackbar on [snackbarHostState]; call the returned function with the
+ * alarm just deleted. The alarm and when its Undo ends are saved state, so rotating the phone (or
+ * the app being recreated otherwise) shows the snackbar again for the time left, instead of
+ * cancelling it and losing the alarm. Another delete replaces the offer.
+ */
+@Composable
+internal fun rememberUndoDelete(snackbarHostState: SnackbarHostState): (Alarm) -> Unit {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    // The deleted alarm and the SystemClock.elapsedRealtime() its Undo ends at.
+    var pending by rememberSaveable(stateSaver = DeletedAlarmSaver) { mutableStateOf<Pair<Alarm, Long>?>(null) }
+    LaunchedEffect(pending) {
+        val (alarm, until) = pending ?: return@LaunchedEffect
+        snackbarHostState.currentSnackbarData?.dismiss()
+        // Up for 15 s (a little longer than the standard "long" 10 s); cancelling showSnackbar on
+        // timeout removes it.
+        val result = withTimeoutOrNull((until - SystemClock.elapsedRealtime()).coerceIn(0L, UNDO_TIMEOUT_MILLIS)) {
+            snackbarHostState.showSnackbar(
+                message = resources.getString(R.string.alarm_deleted),
+                actionLabel = resources.getString(R.string.undo),
+                withDismissAction = true,
+                duration = SnackbarDuration.Indefinite,
+            )
+        }
+        if (result == SnackbarResult.ActionPerformed) AlarmActions.restore(context, alarm)
+        pending = null
+    }
+    return { alarm -> pending = alarm to SystemClock.elapsedRealtime() + UNDO_TIMEOUT_MILLIS }
+}
+
+private val DeletedAlarmSaver = Saver<Pair<Alarm, Long>?, String>(
+    save = { it?.let { (alarm, until) -> JSONObject().put("alarm", alarm.toJson()).put("until", until).toString() } ?: "" },
+    restore = { if (it.isEmpty()) null else JSONObject(it).let { o -> Alarm.fromJson(o.getJSONObject("alarm")) to o.getLong("until") } },
+)
 
 /** Keeps the alarm being edited across rotation and other configuration changes. */
 internal val AlarmSaver = Saver<Alarm?, String>(
@@ -104,7 +138,7 @@ fun AlarmListScreen(
     // Passed in by MainScreen, which stays while the tabs change, so a deleted alarm's Undo isn't
     // lost when the user looks at another tab meanwhile.
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    undoScope: CoroutineScope = rememberCoroutineScope(),
+    offerUndo: (Alarm) -> Unit = rememberUndoDelete(snackbarHostState),
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -299,20 +333,7 @@ fun AlarmListScreen(
                             onCancelSkip = { AlarmScheduler.cancelSkip(context, alarm.id)?.let(::toastNextRing) },
                             onDelete = {
                                 AlarmActions.delete(context, alarm)
-                                undoScope.launch {
-                                    snackbarHostState.currentSnackbarData?.dismiss()
-                                    // Up for 15 s (a little longer than the standard "long" 10 s);
-                                    // cancelling showSnackbar on timeout removes it.
-                                    val result = withTimeoutOrNull(UNDO_TIMEOUT_MILLIS) {
-                                        snackbarHostState.showSnackbar(
-                                            message = resources.getString(R.string.alarm_deleted),
-                                            actionLabel = resources.getString(R.string.undo),
-                                            withDismissAction = true,
-                                            duration = SnackbarDuration.Indefinite,
-                                        )
-                                    }
-                                    if (result == SnackbarResult.ActionPerformed) AlarmActions.restore(context, alarm)
-                                }
+                                offerUndo(alarm)
                             },
                         )
                     }

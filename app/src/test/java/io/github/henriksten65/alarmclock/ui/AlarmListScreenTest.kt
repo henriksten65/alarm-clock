@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -260,6 +261,23 @@ class AlarmListScreenTest {
         assertEquals(alarm, repo.get(1))
         assertEquals(listOf(alarm.nextRingMillis()), TestSupport.scheduledTimes())
         compose.onNodeWithText("Work · Once").assertExists()
+    }
+
+    @Test
+    fun undoSurvivesTheScreenBeingRecreated() {
+        val alarm = add(Alarm(id = 1, hour = 7, minute = 0, label = "Work"))
+        val tester = StateRestorationTester(compose)
+        tester.setContent { AlarmClockTheme { AlarmListScreen(repo, TestSupport.settings) } }
+        settle()
+        compose.onNodeWithContentDescription("Delete", substring = true).performClick()
+        settle()
+
+        // As when the phone is rotated: before the fix the Undo (and with it the alarm) was gone.
+        tester.emulateSavedInstanceStateRestore()
+        settle()
+        compose.onNodeWithText("Undo").performClick()
+        settle()
+        assertEquals(alarm, repo.get(1))
     }
 
     @Test
