@@ -183,9 +183,7 @@ object AlarmScheduler {
         schedule(context, updated)
     }
 
-    fun stopRinging(context: Context) {
-        context.stopService(Intent(context, AlarmService::class.java))
-    }
+    fun stopRinging(context: Context) = AlarmService.stop(context)
 
     /**
      * When each scheduled alarm is due, by alarm id, so alarms that should have rung while the

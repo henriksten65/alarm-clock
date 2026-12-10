@@ -269,6 +269,7 @@ class AlarmSchedulerTest {
         TestSupport.settings.setSnoozeMinutes(5)
         add(Alarm(id = 1, hour = 7, minute = 0, enabled = false)) // a one-time alarm switches itself off when it rings
         val before = now()
+        TestSupport.setRingingAlarmId(1)
         AlarmScheduler.snooze(context, 1)
 
         val alarm = repo.get(1)!!
@@ -280,6 +281,7 @@ class AlarmSchedulerTest {
 
     @Test
     fun snoozingAnUnknownAlarmStillStopsTheRinging() {
+        TestSupport.setRingingAlarmId(42)
         AlarmScheduler.snooze(context, 42)
         assertTrue(TestSupport.scheduledTimes().isEmpty())
         assertStoppedRinging()

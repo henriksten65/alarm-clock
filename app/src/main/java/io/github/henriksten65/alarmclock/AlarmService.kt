@@ -43,8 +43,8 @@ class AlarmService : Service() {
     private var timedOut = false
     private var autoStopMinutes = 0
     private val autoStop = Runnable {
-        timedOut = true
-        stopSelf()
+        // Not a newer start already on its way (an alarm due just now): that one takes over and rings.
+        timedOut = stopSelfResult(lastStartId)
     }
 
     /** True when this ring replaced another that was still ringing: no [AppSettings.gradualVolume]. */
@@ -54,6 +54,30 @@ class AlarmService : Service() {
     private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        running = this
+    }
+
+    /**
+     * Stops what rings now, but not a newer start that Android has already handed over and
+     * [onStartCommand] hasn't seen yet (another alarm or timer that went off just now): that one rings.
+     * A plain stopService (or stopSelf) would stop the service with it, and it would never be heard.
+     */
+    private fun stopRinging() {
+        handler.removeCallbacks(autoStop)
+        if (stopSelfResult(lastStartId)) return // onDestroy follows.
+        // The newer start rings as a ring of its own: its own notification (so its full-screen ring
+        // screen opens; an updated one wouldn't), its gradual volume.
+        sound.stop()
+        vibrator?.cancel()
+        vibrator = null
+        takingOver = false
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        _ringing.value = null
+        _ringingTimers.value = emptyList()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val ringing = Ringing.fromCode(intent?.getIntExtra(EXTRA_ALARM_ID, -1) ?: -1)
@@ -123,6 +147,7 @@ class AlarmService : Service() {
         vibrator = null
         _ringing.value = null
         _ringingTimers.value = emptyList()
+        if (running === this) running = null
         // Tell RingActivity (if showing) to close.
         sendBroadcast(Intent(ACTION_ALARM_STOPPED).setPackage(packageName))
         super.onDestroy()
@@ -238,10 +263,27 @@ class AlarmService : Service() {
             _ringingTimers.value = if (ringing is Ringing.Timer) alsoTimers + ringing.timerId else emptyList()
         }
 
-        /** Tests: the real [startService] again. */
+        /** The service while it runs (it's in the app's process), for [stop]. */
+        private var running: AlarmService? = null
+
+        /**
+         * Stops what rings now (see [stopRinging]); a start that is on its way still rings. Without a
+         * running service nothing rings, and stopService would only cancel such a start; it's used only
+         * if something is marked as ringing anyway (tests do that with [setRingingForTests]).
+         */
+        fun stop(context: Context) {
+            val service = running
+            when {
+                service != null -> service.stopRinging()
+                _ringing.value != null -> context.stopService(Intent(context, AlarmService::class.java))
+            }
+        }
+
+        /** Tests: the real [startService] again, and no service running. */
         @VisibleForTesting
         internal fun resetForTests() {
             startService = ::startForegroundService
+            running = null
         }
 
         /**

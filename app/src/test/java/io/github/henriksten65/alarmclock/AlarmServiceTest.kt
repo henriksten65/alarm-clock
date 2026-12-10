@@ -286,6 +286,20 @@ class AlarmServiceTest {
     }
 
     @Test
+    fun stopRingingStopsTheServiceThroughItsOwnStart() {
+        repo.upsert(Alarm(id = 1, hour = 6, minute = 15))
+        val controller = start(1)
+        // stopSelfResult(start id), not stopService: a start that is on its way would survive it.
+        AlarmScheduler.stopRinging(context)
+        assertTrue(shadowOf(controller.get()).isStoppedBySelf)
+        assertNull(shadowOf(context as android.app.Application).nextStoppedService)
+        controller.destroy()
+        // No service, nothing rings: stopService would only cancel a start on its way, so nothing is done.
+        AlarmScheduler.stopRinging(context)
+        assertNull(shadowOf(context as android.app.Application).nextStoppedService)
+    }
+
+    @Test
     fun startedAgainWithItsAlarmIfAndroidKillsIt() {
         repo.upsert(Alarm(id = 1, hour = 7, minute = 0))
         val service = Robolectric.buildService(AlarmService::class.java).create().get()
