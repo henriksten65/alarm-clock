@@ -62,7 +62,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.henriksten65.alarmclock.Alarm
 import io.github.henriksten65.alarmclock.AlarmActions
@@ -152,6 +155,9 @@ fun AlarmListScreen(
     var editing by rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf<Alarm?>(null) }
     val ringing by AlarmService.ringing.collectAsStateWithLifecycle()
 
+    // Counts minutes (and starts and clock changes), so `now` below is re-read; see there.
+    var minuteTick by remember { mutableIntStateOf(0) }
+
     // Phone settings that can stop alarms from being heard, seen or dismissed.
     var canScheduleExact by remember { mutableStateOf(true) }
     var notificationsBlocked by remember { mutableStateOf(false) }
@@ -188,13 +194,19 @@ fun AlarmListScreen(
     }
 
     // The current time, re-read every minute and whenever the alarms change (e.g. right after a
-    // snooze), for the "Next alarm" summary and the snooze/skip lines on the cards.
-    var minuteTick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            // Wake just after the next minute boundary so the texts stay in step with the clock.
-            delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
+    // snooze), for the "Next alarm" summary and the snooze/skip lines on the cards (see minuteTick).
+    // While the screen shows, from each start: the delay doesn't count deep sleep, so one waiting since
+    // before the screen went off would end up to a minute late; the time is re-read right away, too.
+    // (STARTED, not RESUMED: in split screen or behind a permission dialog the list still shows.)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             minuteTick++
+            while (true) {
+                // Wake just after the next minute boundary so the texts stay in step with the clock.
+                delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
+                minuteTick++
+            }
         }
     }
     // …and right away when the phone's clock or time zone is changed while the app is open.
