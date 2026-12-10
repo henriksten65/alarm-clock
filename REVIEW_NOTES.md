@@ -18,8 +18,10 @@ Decisions from code reviews, so later reviews don't raise them again. Newest fir
 ## Intentional
 
 - **Save in the edit dialog switches a one-time alarm on again after Dismiss on its "Upcoming alarm"
-  notification while the dialog was open** (2026-12-10): follows the user's decision that saving an edited
-  alarm switches it on. (A skip of a repeating alarm set that way is kept: `AlarmActions.saveEdit`.)
+  notification while the dialog was open** (user confirmed, 2026-12-10): saving an edited alarm switches it
+  on. (A skip of a repeating alarm set that way is kept: `AlarmActions.saveEdit`.)
+- **Saving an edit keeps a pending snooze only if the time and days are unchanged** (user's decision,
+  2026-12-10); a changed time or days drops it, like a skip.
 
 - **A one-time alarm whose snooze passed is left as it is on a time change** (2026-12-09): its FIRE follows the
   TIME_SET broadcast. A ring blocked long ago is reported by the catch-up at the next app start or boot, as

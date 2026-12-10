@@ -11,7 +11,8 @@ What changed in each version of Alarm Clock, newest first. Releases with the sig
 - Deleting an alarm and then rotating the phone within the 15 s no longer loses the Undo (and with
   it the alarm).
 - Saving an alarm's edit dialog no longer undoes a skip set while it was open (Dismiss on the
-  "Upcoming alarm" notification).
+  "Upcoming alarm" notification), and no longer cancels a snooze when the time and days are
+  unchanged (e.g. only the label or snooze length was changed).
 - A timer that ended long before the phone was restarted gets a "Missed timer … The phone was off
   when it was due" notification instead of silently going back to its set time.
 - "Next alarm … in …" is right as soon as the screen comes back on (it could be stale for up to a
