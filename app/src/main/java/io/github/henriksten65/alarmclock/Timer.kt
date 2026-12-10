@@ -252,7 +252,11 @@ object Timer {
                             save(context, state.copy(bootCount = bootCount(context), endElapsed = SystemClock.elapsedRealtime()))
                             onDone(context, state.id)
                         }
-                        else -> reset(context, state.id)
+                        else -> {
+                            // As for an alarm: say so, rather than the timer silently being back at its set time.
+                            MissedNotice.ring(context, Ringing.Timer(state.id), context.getString(R.string.missed_phone_off))
+                            reset(context, state.id)
+                        }
                     }
                 }
             }

@@ -427,15 +427,18 @@ class TimerTest {
     }
 
     @Test
-    fun afterARebootATimerThatEndedLongAgoIsJustReset() {
+    fun afterARebootATimerThatEndedLongAgoIsResetAndSaysItWasMissed() {
         setBootCount(1)
-        Timer.add(context, minute)
+        Timer.add(context, minute, "Eggs")
         setState(state().copy(endWall = System.currentTimeMillis() - 60 * minute))
         setBootCount(2)
         Timer.restore(context)
         assertEquals(TimerStatus.IDLE, state().status)
         assertNull(app.nextStartedService)
         assertNull(notification())
+        val missed = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+            .map { shadowOf(it) }.single { it.contentTitle == "Missed timer: Eggs" }
+        assertEquals("The phone was off when it was due", missed.contentText)
     }
 
     @Test
