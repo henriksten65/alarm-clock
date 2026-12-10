@@ -10,29 +10,33 @@ import android.content.Context
 object AlarmActions {
 
     /**
-     * Saves [alarm] switched on, without a snooze, and schedules it. Returns the saved alarm, or
-     * null if AlarmManager refused (exact alarms not allowed); it's saved either way. Switched on
-     * again, it forgets which ring it had (so after setting a wrong clock right, it rings next at
-     * the time it now shows); saving an edit keeps it, as saved now: an edit dialog opened before
-     * the alarm rang still has the ring before.
+     * Saves [alarm] switched on, without a snooze (unless [keepSnooze]: a snooze still pending as
+     * saved now stays), and schedules it. Returns the saved alarm, or null if AlarmManager refused
+     * (exact alarms not allowed); it's saved either way. Switched on again, it forgets which ring it
+     * had (so after setting a wrong clock right, it rings next at the time it now shows); saving an
+     * edit keeps it, as saved now: an edit dialog opened before the alarm rang still has the ring before.
      */
-    fun enable(context: Context, alarm: Alarm): Alarm? {
+    fun enable(context: Context, alarm: Alarm, keepSnooze: Boolean = false): Alarm? {
         val repository = AlarmRepository.getInstance(context)
-        val lastRang = repository.get(alarm.id)?.takeIf { it.enabled }?.lastRang
-        val enabled = alarm.copy(enabled = true, snoozedUntil = 0L, lastRang = lastRang)
+        val saved = repository.get(alarm.id)?.takeIf { it.enabled }
+        val snoozedUntil = saved?.takeIf { keepSnooze && it.isSnoozed() }?.snoozedUntil ?: 0L
+        val enabled = alarm.copy(enabled = true, snoozedUntil = snoozedUntil, lastRang = saved?.lastRang)
         repository.upsert(enabled)
         return enabled.takeIf { AlarmScheduler.schedule(context, it) }
     }
 
     /**
-     * Saves [edited], from the edit dialog opened on [before], switched on (see [enable]). A skip set or
-     * undone while the dialog was open (e.g. Dismiss on the "Upcoming alarm" notification) is kept as
-     * saved now; it's dropped if the time or days changed, since it belonged to one occurrence of those.
+     * Saves [edited], from the edit dialog opened on [before], switched on (see [enable]). With the
+     * same time and days, a skip and a snooze are kept as saved now (the user's choice, 2026-12-10:
+     * editing the label, sound or snooze length of a snoozed alarm doesn't cancel the snooze; a skip
+     * may have been set while the dialog was open, by Dismiss on the "Upcoming alarm" notification).
+     * If the time or days changed, both are dropped: they belonged to one occurrence of the old ones.
      */
     fun saveEdit(context: Context, edited: Alarm, before: Alarm): Alarm? {
         val sameSchedule = edited.hour == before.hour && edited.minute == before.minute && edited.days == before.days
+        if (!sameSchedule) return enable(context, edited.copy(skippedAt = 0L))
         val savedSkip = AlarmRepository.getInstance(context).get(edited.id)?.skippedAt ?: 0L
-        return enable(context, edited.copy(skippedAt = if (sameSchedule) savedSkip else 0L))
+        return enable(context, edited.copy(skippedAt = savedSkip), keepSnooze = true)
     }
 
     /** Switched off: no snooze or skip left, nothing scheduled, and it stops if it's ringing. */

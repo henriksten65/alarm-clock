@@ -67,6 +67,28 @@ class AlarmActionsTest {
     }
 
     @Test
+    fun anEditOfASnoozedAlarmKeepsTheSnoozeUnlessTheScheduleChanged() {
+        val opened = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY)
+        repo.upsert(opened)
+        AlarmScheduler.snooze(context, 1)
+        val until = repo.get(1)!!.snoozedUntil
+        val saved = AlarmActions.saveEdit(context, opened.copy(label = "Work", snoozeMinutes = 5), opened)!!
+        assertEquals(until, saved.snoozedUntil)
+        assertEquals(listOf(until), TestSupport.scheduledTimes())
+        val moved = AlarmActions.saveEdit(context, saved.copy(hour = 8), saved)!!
+        assertEquals(0L, moved.snoozedUntil)
+        assertEquals(listOf(moved.nextRingMillis()), TestSupport.scheduledTimes())
+    }
+
+    @Test
+    fun switchedOnAgainASnoozeIsNotKept() {
+        // Switching off clears the snooze anyway; the switch never keeps one.
+        val alarm = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY, snoozedUntil = System.currentTimeMillis() + 60_000L)
+        repo.upsert(alarm)
+        assertEquals(0L, AlarmActions.enable(context, alarm)!!.snoozedUntil)
+    }
+
+    @Test
     fun anEditKeepsNoSkipUndoneWhileTheDialogWasOpen() {
         val base = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY)
         val opened = base.copy(skippedAt = base.nextOccurrenceMillis())
