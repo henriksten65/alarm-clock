@@ -3,6 +3,21 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
+## Unreleased
+
+- When an alarm stops by itself (or is snoozed or dismissed) just as another alarm or timer goes
+  off, e.g. two alarms set the auto-stop time apart, the second one now rings instead of being
+  silenced and reported as missed.
+- Deleting an alarm and then rotating the phone within the 15 s no longer loses the Undo (and with
+  it the alarm).
+- Saving an alarm's edit dialog no longer undoes a skip set while it was open (Dismiss on the
+  "Upcoming alarm" notification).
+- A timer that ended long before the phone was restarted gets a "Missed timer … The phone was off
+  when it was due" notification instead of silently going back to its set time.
+- "Next alarm … in …" is right as soon as the screen comes back on (it could be stale for up to a
+  minute).
+- The stopwatch numbers laps correctly past its 999-lap limit.
+
 ## 3.22
 
 - A repeating alarm no longer rings a second time the same morning when the clock is set back or

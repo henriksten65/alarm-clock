@@ -79,6 +79,20 @@ asks for features one at a time, tests them in the emulator, and then says
   356 tests.
 - **Version 3.22** (`versionCode 38`), tagged `v3.22` and pushed 2026-12-09, no GitHub Release (not asked): the
   eighth review round below. 367 tests.
+- **Ninth review round (2026-12-10, after 3.22, committed, no version yet):** three review → fix rounds
+  (`/review-fix-loop`, strict, high effort). `AlarmService.stop` (from `AlarmScheduler.stopRinging`) stops through
+  the running service with `stopSelfResult(lastStartId)`, and auto-stop does too: a plain `stopService`/`stopSelf`
+  also killed a newer start already handed to the service (two alarms the auto-stop time apart), which then never
+  sounded. If refused, the current ring is quieted and its notification removed (`stopForeground`), so the newer
+  one starts fresh (ring screen, gradual volume). Without a service instance nothing rings, so nothing is stopped
+  (only tests fake ringing: then `stopService`). Undo for a deleted alarm is saved state (`rememberUndoDelete`),
+  so rotation keeps it. `AlarmActions.saveEdit` takes the stored skip (as `enable` takes `lastRang`). The "Next
+  alarm" minute loop runs under `repeatOnLifecycle(STARTED)`. A timer overdue after a reboot posts "Missed timer …
+  phone was off". Stopwatch `lapsDropped`/`droppedTotal`. Checked on the emulator: Undo after rotation, skip kept
+  on Save, two alarms 1 min apart with a 1-min auto-stop (the second rang), Snooze/Dismiss from the notification,
+  auto-stop, the reboot-timer notice (boot count changed in prefs), the countdown after 75 s screen off. The
+  refused-stop branch can't be forced on the emulator or in Robolectric (its `stopSelfResult` always succeeds).
+  373 tests.
 - **Eighth review round (2026-12-09, version 3.22):** four review → fix rounds
   (`/review-fix-loop`, high effort). `Alarm.lastRang` (OffsetDateTime, JSON `"rang"`): the regular occurrence of a
   repeating alarm that last rang (set in `AlarmReceiver.onAlarmFired`, not for snooze rings);
@@ -169,7 +183,7 @@ asks for features one at a time, tests them in the emulator, and then says
 - GitHub Releases with the signed APK are kept for the **last three versions only** (older ones deleted
   2026-11-29 at the user's request; the git tags stay); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **367**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **373**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Version history: **`CHANGELOG.md`** (moved out of this file 2026-11-29). The 3.8 keypad easter egg is left
