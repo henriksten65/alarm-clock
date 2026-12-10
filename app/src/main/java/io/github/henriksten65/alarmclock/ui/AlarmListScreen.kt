@@ -183,9 +183,9 @@ fun AlarmListScreen(
     fun toastNextRing(alarm: Alarm) =
         Toast.makeText(context, timeUntilText(context, alarm.nextRingMillis()), Toast.LENGTH_SHORT).show()
 
-    fun enableAndSchedule(alarm: Alarm) {
-        val message = AlarmActions.enable(context, alarm)?.let { timeUntilText(context, it.nextRingMillis()) }
-            ?: resources.getString(R.string.schedule_failed)
+    /** Toasts when [saved] (the alarm switched on, or null if it couldn't be scheduled) rings next. */
+    fun toastScheduled(saved: Alarm?) {
+        val message = saved?.let { timeUntilText(context, it.nextRingMillis()) } ?: resources.getString(R.string.schedule_failed)
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
@@ -292,7 +292,7 @@ fun AlarmListScreen(
                             showSkipNext = showSkipNext,
                             onClick = { editing = alarm },
                             onToggle = { checked ->
-                                if (checked) enableAndSchedule(alarm) else AlarmActions.disable(context, alarm)
+                                if (checked) toastScheduled(AlarmActions.enable(context, alarm)) else AlarmActions.disable(context, alarm)
                             },
                             onCancelSnooze = { AlarmScheduler.cancelSnooze(context, alarm.id) },
                             onSkipNext = { AlarmScheduler.skipNext(context, alarm.id)?.let(::toastNextRing) },
@@ -331,8 +331,8 @@ fun AlarmListScreen(
             keypadLayout = keypadLayout,
             defaultSoundUri = defaultSoundUri,
             onDismiss = { editing = null },
-            onSave = {
-                enableAndSchedule(if (it.id == NEW_ALARM_ID) it.copy(id = repository.nextId()) else it)
+            onSave = { edited ->
+                toastScheduled(AlarmActions.saveEdit(context, if (edited.id == NEW_ALARM_ID) edited.copy(id = repository.nextId()) else edited, alarm))
                 editing = null
             },
         )

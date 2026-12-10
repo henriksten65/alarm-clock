@@ -24,6 +24,17 @@ object AlarmActions {
         return enabled.takeIf { AlarmScheduler.schedule(context, it) }
     }
 
+    /**
+     * Saves [edited], from the edit dialog opened on [before], switched on (see [enable]). A skip set or
+     * undone while the dialog was open (e.g. Dismiss on the "Upcoming alarm" notification) is kept as
+     * saved now; it's dropped if the time or days changed, since it belonged to one occurrence of those.
+     */
+    fun saveEdit(context: Context, edited: Alarm, before: Alarm): Alarm? {
+        val sameSchedule = edited.hour == before.hour && edited.minute == before.minute && edited.days == before.days
+        val savedSkip = AlarmRepository.getInstance(context).get(edited.id)?.skippedAt ?: 0L
+        return enable(context, edited.copy(skippedAt = if (sameSchedule) savedSkip else 0L))
+    }
+
     /** Switched off: no snooze or skip left, nothing scheduled, and it stops if it's ringing. */
     fun disable(context: Context, alarm: Alarm) {
         AlarmRepository.getInstance(context).upsert(alarm.copy(enabled = false, snoozedUntil = 0L, skippedAt = 0L))

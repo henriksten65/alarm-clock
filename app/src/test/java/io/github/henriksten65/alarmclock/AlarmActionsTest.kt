@@ -56,6 +56,26 @@ class AlarmActionsTest {
     }
 
     @Test
+    fun anEditKeepsASkipSetWhileTheDialogWasOpenUnlessTheScheduleChanged() {
+        val opened = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY)
+        repo.upsert(opened)
+        // Dismiss on "Upcoming alarm" while the dialog is open.
+        AlarmScheduler.skipNext(context, 1)
+        val skip = repo.get(1)!!.skippedAt
+        assertEquals(skip, AlarmActions.saveEdit(context, opened.copy(label = "Work"), opened)!!.skippedAt)
+        assertEquals(0L, AlarmActions.saveEdit(context, opened.copy(minute = 30), opened)!!.skippedAt)
+    }
+
+    @Test
+    fun anEditKeepsNoSkipUndoneWhileTheDialogWasOpen() {
+        val base = Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY)
+        val opened = base.copy(skippedAt = base.nextOccurrenceMillis())
+        repo.upsert(opened)
+        AlarmScheduler.cancelSkip(context, 1)
+        assertEquals(0L, AlarmActions.saveEdit(context, opened.copy(label = "Work"), opened)!!.skippedAt)
+    }
+
+    @Test
     fun disableClearsSnoozeAndSkipCancelsAndStopsItsRing() {
         val alarm = AlarmActions.enable(context, Alarm(id = 1, hour = 7, minute = 0, days = Alarm.EVERY_DAY))!!
             .copy(snoozedUntil = System.currentTimeMillis() + 60_000L, skippedAt = 5L)

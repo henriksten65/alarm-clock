@@ -263,6 +263,19 @@ class AlarmListScreenTest {
     }
 
     @Test
+    fun aSkipSetWhileTheEditDialogIsOpenIsKeptOnSave() {
+        add(Alarm(id = 1, hour = 7, minute = 0, label = "Work", days = Alarm.EVERY_DAY))
+        show()
+        compose.onNodeWithText("Work · Every day").performClick()
+        settle()
+        // E.g. Dismiss on the "Upcoming alarm" notification while the dialog is open.
+        AlarmScheduler.skipNext(context, 1)
+        compose.onNodeWithText("Save").performClick()
+        settle()
+        assertTrue(repo.get(1)!!.isSkipping())
+    }
+
+    @Test
     fun undoGoesAwayAfter15Seconds() {
         add(Alarm(id = 1, hour = 7, minute = 0))
         show(manualClock = true)

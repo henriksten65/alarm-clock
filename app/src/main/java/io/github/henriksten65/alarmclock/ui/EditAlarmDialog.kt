@@ -100,13 +100,11 @@ internal fun EditAlarmDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                // A skip belongs to one occurrence of the old time/days; drop it if those change.
-                val sameSchedule = hour == initial.hour && minute == initial.minute && days == initial.days
+                // The skip (and the last ring) are taken from the saved alarm: AlarmActions.saveEdit.
                 onSave(
                     initial.copy(
                         hour = hour, minute = minute, label = label.trim(), days = days, soundUri = soundUri,
                         snoozeMinutes = snoozeMinutes,
-                        skippedAt = if (sameSchedule) initial.skippedAt else 0L,
                     ),
                 )
             }) { Text(stringResource(R.string.save)) }
