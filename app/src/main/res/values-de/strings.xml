@@ -92,6 +92,9 @@
     <string name="alarm_list">Weckerliste</string>
     <string name="show_skip_next">„Nächsten auslassen“ anzeigen</string>
     <string name="show_skip_next_hint">Eine Schaltfläche bei wiederholten Weckern, die nur das nächste Klingeln auslässt.</string>
+    <string name="move_named_timer">%1$s verschieben</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
     <string name="play_sound">Ton abspielen</string>
     <string name="stop_sound">Ton stoppen</string>
     <string name="cant_play_sound">Dieser Ton kann nicht abgespielt werden</string>

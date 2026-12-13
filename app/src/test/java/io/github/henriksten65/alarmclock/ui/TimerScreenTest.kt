@@ -1,6 +1,8 @@
 package io.github.henriksten65.alarmclock.ui
 
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTouchInput
 import org.robolectric.shadows.ShadowToast
 import io.github.henriksten65.alarmclock.TimerPresets
@@ -315,5 +317,47 @@ class TimerScreenTest {
         compose.onNodeWithText("Time's up").assertExists()
         compose.onNodeWithText("Stop").assertExists()
         TestSupport.setRingingAlarmId(null)
+    }
+
+    private fun labelsOnScreen(vararg labels: String) =
+        labels.map { compose.onNodeWithText(it).getBoundsInRoot().top }.let { tops -> assertEquals(tops.sorted(), tops) }
+
+    @Test
+    fun moveATimerWithTheScreenReaderActions() {
+        Timer.add(context, 60_000L, "Tea")
+        Timer.add(context, 300_000L, "Eggs")
+        showTimer()
+        val actions = compose.onNodeWithContentDescription("Move Tea timer").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Move down"), actions.map { it.label })
+        compose.runOnUiThread { actions.single().action() }
+        settle()
+        assertEquals(listOf("Eggs", "Tea"), timers().map { it.label })
+        labelsOnScreen("Eggs", "Tea")
+    }
+
+    @Test
+    fun dragATimerDownByItsHandle() {
+        Timer.add(context, 60_000L, "Tea")
+        Timer.add(context, 300_000L, "Eggs")
+        Timer.add(context, 600_000L, "Rice")
+        showTimer()
+        val cardHeight = compose.onNodeWithText("Eggs").getBoundsInRoot().top - compose.onNodeWithText("Tea").getBoundsInRoot().top
+        compose.onNodeWithContentDescription("Move Tea timer").performTouchInput {
+            down(center)
+            // Past the middle of Eggs (after the touch slop), not of Rice.
+            moveBy(Offset(0f, cardHeight.toPx() * 0.7f), delayMillis = 50)
+            moveBy(Offset(0f, cardHeight.toPx() * 0.6f), delayMillis = 50)
+            up()
+        }
+        settle()
+        assertEquals(listOf("Eggs", "Tea", "Rice"), timers().map { it.label })
+        labelsOnScreen("Eggs", "Tea", "Rice")
+    }
+
+    @Test
+    fun aSingleTimerHasNoHandle() {
+        Timer.add(context, 60_000L, "Tea")
+        showTimer()
+        compose.onNodeWithContentDescription("Move Tea timer").assertDoesNotExist()
     }
 }

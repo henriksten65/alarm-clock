@@ -488,4 +488,25 @@ class TimerTest {
             .map { shadowOf(it) }.single { it.contentTitle == "Missed timer: Eggs" }
         assertEquals("Couldn't ring: alarms & reminders aren't allowed for this app", missed.contentText)
     }
+
+    @Test
+    fun moveReordersTheTimersAndTheOrderIsKept() {
+        Timer.add(context, minute, "A")
+        Timer.add(context, minute, "B")
+        Timer.add(context, minute, "C")
+        Timer.move(context, 3, 0)
+        assertEquals(listOf("C", "A", "B"), Timer.timers(context).value.map { it.label })
+        Timer.move(context, 3, 2)
+        assertEquals(listOf("A", "B", "C"), Timer.timers(context).value.map { it.label })
+        // Past the end: last. Unknown id: nothing.
+        Timer.move(context, 1, 99)
+        Timer.move(context, 42, 0)
+        assertEquals(listOf("B", "C", "A"), Timer.timers(context).value.map { it.label })
+
+        Timer.resetForTests()
+        assertEquals(listOf("B", "C", "A"), Timer.timers(context).value.map { it.label })
+        // A new timer goes last.
+        Timer.add(context, minute, "D")
+        assertEquals(listOf("B", "C", "A", "D"), Timer.timers(context).value.map { it.label })
+    }
 }

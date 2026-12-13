@@ -84,7 +84,7 @@ object Timer {
     private val _lastDuration = MutableStateFlow(TimerState().durationMillis)
     private var loaded = false
 
-    /** All timers, oldest first, read from storage the first time. */
+    /** All timers in the user's order (a new one goes last; see [move]), read from storage the first time. */
     fun timers(context: Context): StateFlow<List<TimerState>> {
         load(context)
         return _timers.asStateFlow()
@@ -147,6 +147,16 @@ object Timer {
         stopIfRinging(context, id)
         hideNotification(context, id)
         store(context, _timers.value.filterNot { it.id == id })
+    }
+
+    /** Puts the timer at [toIndex] in the list (the user dragged it there); the others keep their order. */
+    fun move(context: Context, id: Int, toIndex: Int) {
+        load(context)
+        val list = _timers.value
+        val timer = list.firstOrNull { it.id == id } ?: return
+        val rest = list.filterNot { it.id == id }
+        val moved = rest.toMutableList().apply { add(toIndex.coerceIn(0, rest.size), timer) }
+        if (moved != list) store(context, moved)
     }
 
     /**

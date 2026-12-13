@@ -94,6 +94,9 @@
     <string name="alarm_list">Lista de alarmas</string>
     <string name="show_skip_next">Mostrar «Omitir la siguiente»</string>
     <string name="show_skip_next_hint">Un botón en las alarmas repetidas que omite solo su próximo sonido.</string>
+    <string name="move_named_timer">Mover %1$s</string>
+    <string name="move_up">Subir</string>
+    <string name="move_down">Bajar</string>
     <string name="play_sound">Reproducir sonido</string>
     <string name="stop_sound">Detener sonido</string>
     <string name="cant_play_sound">No se puede reproducir este sonido</string>

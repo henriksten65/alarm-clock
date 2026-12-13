@@ -94,6 +94,17 @@ asks for features one at a time, tests them in the emulator, and then says
   auto-stop, the reboot-timer notice (boot count changed in prefs), the countdown after 75 s screen off. The
   refused-stop branch can't be forced on the emulator or in Robolectric (its `stopSelfResult` always succeeds).
   Also checked: editing a snoozed alarm's label keeps the snooze. 375 tests.
+- **Timer order (2026-12-13, after the ninth round, committed, no version yet):** the user asked for manual
+  reordering of the timer list and an option for "closest (least time left) first". The stored list's order is
+  the user's order (`Timer.move`; a new timer goes last). Drag the ≡ handle (`ui/Reorder.kt`: `ReorderState`,
+  `DragHandle`): the Column keeps its order during the drag (the card follows the finger via `graphicsLayer`,
+  the ones it passes slide aside), the list changes once on drop, so no card moves in the composition mid-drag.
+  Dragging at the top/bottom 64 dp scrolls the Timer tab's `ScrollState`. The handle consumes every event while
+  dragging, also ones without movement: otherwise the `verticalScroll` took over a finger held at the edge and
+  scrolled the whole way back (seen on the emulator). The drag counts from the down position (touch slop
+  included). TalkBack: custom actions Move up / Move down. Notifications still sort by timer id. Checked on the
+  emulator: drag down/up with edge scrolling (held still and with small movements), order kept across an app
+  restart, landscape. 379 tests.
 - **Eighth review round (2026-12-09, version 3.22):** four review → fix rounds
   (`/review-fix-loop`, high effort). `Alarm.lastRang` (OffsetDateTime, JSON `"rang"`): the regular occurrence of a
   repeating alarm that last rang (set in `AlarmReceiver.onAlarmFired`, not for snooze rings);
@@ -184,7 +195,7 @@ asks for features one at a time, tests them in the emulator, and then says
 - GitHub Releases with the signed APK are kept for the **last three versions only** (older ones deleted
   2026-11-29 at the user's request; the git tags stay); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **375**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **379**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Version history: **`CHANGELOG.md`** (moved out of this file 2026-11-29). The 3.8 keypad easter egg is left
@@ -267,6 +278,7 @@ asks for features one at a time, tests them in the emulator, and then says
 | `Timer.kt` | The timers (`Timer` object + `TimerState` list as JSON in device-protected prefs `timer`, key `timers`; `last_id` (ids never reused), `duration` = last keypad time). Each: `setExactAndAllowWhileIdle(ELAPSED_REALTIME_WAKEUP)` → `TimerReceiver` `TIMER_DONE` (extra `EXTRA_TIMER_ID`, data `timer://id` keeps PendingIntents apart) → `AlarmService` with id `Timer.ringId(id)` = −1000 − id (`timerIdOf` maps back), so it rings like an alarm. Ongoing countdown notification per timer (id 3000 + timer id, channel `timer`). Finished/reset timers stay IDLE in the list. `restore()` from `BootReceiver` (boot/update/time change): same boot → elapsed time; new boot (`Settings.Global.BOOT_COUNT`) → wall clock, rings if < auto-stop late. 3.0's single timer (flat prefs keys) is moved to timer 1 on first load |
 | `TimerReceiver.kt` | Timer done + notification actions (Pause/Resume/+1 min/Reset), per timer id |
 | `ui/MainScreen.kt` | Alarms / Timer tabs: `NavigationBar`, or `NavigationRail` below 480 dp height; Back leaves the app from every tab (since 3.12; before, Back on Timer/Stopwatch → Alarms); the app reopens on the last tab (`AppSettings.lastTab`). `MainActivity` keeps the tab (saved state; `EXTRA_TAB` from the timer notification) |
+| `ui/Reorder.kt` | Drag to reorder a plain Column (Timer list): `ReorderState` (dragged id, offset, target index, displacement of the others), `DragHandle` (≡, gestures, Move up/down actions), `DragHandleIcon` (not in icons-core) |
 | `ui/TimerScreen.kt` | Keypad entry with label (`timerDigitsToMillis`, hhmmss from the right; shown alone when there are no timers, else after +), timer cards (one shared 100 ms tick), `LabelDialog`; keypad side-by-side above 560 dp width |
 | `UpcomingAlarm.kt` | "Upcoming alarm" notification 2 h before: a second AlarmManager alarm (`setExactAndAllowWhileIdle`, action `UPCOMING`) per alarm, kept in step by `AlarmScheduler.schedule`/`cancel`; posted right away if the alarm is < 2 h away; hidden when it rings; Dismiss → `AlarmScheduler.dismissUpcoming` |
 | `AlarmScheduler.kt` | `setAlarmClock` scheduling, cancel, `rescheduleAll(catchUpMissed)`, `snooze`, `cancelSnooze`, `stopRinging`. Remembers each alarm's due time (`due_times` prefs) to find alarms missed while the phone was off |

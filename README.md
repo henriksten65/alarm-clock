@@ -84,7 +84,9 @@ A simple alarm clock app written in Kotlin with Jetpack Compose and Material 3.
   to change only that part), add a label if you like, then
   **Start**. **Save as preset** keeps a time and label (up to 12) as a chip above the timers and
   on the keypad: one tap starts that timer, a long press deletes the preset. Each timer is a card with a progress ring, **Pause/Resume**, **+1 min** and **Reset**;
-  **+** adds another timer, tapping the label changes it, and **×** deletes the timer. A finished or
+  **+** adds another timer, tapping the label changes it, and **×** deletes the timer. Drag a timer's
+  **≡** handle up or down to put the timers in your own order (dragging to the top or bottom edge
+  scrolls the list; screen readers get **Move up** / **Move down** actions); a new timer goes last. A finished or
   reset timer stays in the list with its time and a **Start** button. A timer that isn't running
   (finished, reset or paused) can be **edited** with the pencil or by tapping its time: the keypad
   screen with its time and label, and **Save** (a paused timer is reset to the new time). While a timer runs, the status
@@ -229,7 +231,7 @@ Run workflow), not on every push. With two emulators running, pick one: `ANDROID
 
 Lint treats warnings as errors (newer-version checks are left to Dependabot).
 
-`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 375 tests on the
+`./gradlew testDebugUnitTest` (with `JAVA_HOME=<android-studio>/jbr`, see above) runs 379 tests on the
 JVM in about 15 seconds — no device or emulator needed. Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
 
 | Test class | Covers |
@@ -241,8 +243,8 @@ JVM in about 15 seconds — no device or emulator needed. Report: `app/build/rep
 | `AppSettingsTest` | defaults, persistence, unknown stored values (incl. the keypad layout) |
 | `TimeFormatTest` | card/summary texts, week order per locale, countdowns |
 | `AlarmSchedulerTest` | AlarmManager scheduling, snooze, skip, rescheduling after reboot (missed alarms) / time change |
-| `TimerTest` | timers: add/start/pause/resume/+1 min/reset/delete, labels, independence, their alarms and notifications, ringing, an alarm that comes early, unreadable data, reboots, moving 3.0's timer over |
-| `ui/TimerScreenTest`, `ui/LabelDialogTest` | Alarms/Timer tabs, the keypad (phone and calculator order) with a label, timer cards (Start/Pause/Resume/Reset/delete), adding a second timer, Time's up, the label dialog, presets, Undo across tabs |
+| `TimerTest` | timers: add/start/pause/resume/+1 min/reset/delete, labels, their order (move), independence, their alarms and notifications, ringing, an alarm that comes early, unreadable data, reboots, moving 3.0's timer over |
+| `ui/TimerScreenTest`, `ui/LabelDialogTest` | Alarms/Timer tabs, the keypad (phone and calculator order) with a label, timer cards (Start/Pause/Resume/Reset/delete), adding a second timer, Time's up, the label dialog, presets, Undo across tabs, reordering (drag, Move up/down) |
 | `TimerPresetsTest` | presets: saving, duplicates, the limit of 12, deleting, starting, backup rules |
 | `AlarmActionsTest` | save / switch off / delete / Undo of alarms, stopping a ringing one |
 | `NotificationTagTest` | notification kinds don't replace each other; untagged ones from older versions are removed |

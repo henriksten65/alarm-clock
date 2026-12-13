@@ -71,6 +71,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
     }
 
     val shortWindow = isShortWindow()
+    val scrollState = rememberScrollState()
 
     Scaffold(
         modifier = modifier,
@@ -108,7 +109,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
             Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (showEntry && editable && editedTimer != null) {
@@ -154,6 +155,8 @@ fun TimerScreen(modifier: Modifier = Modifier) {
                     presets = presets,
                     onPreset = startPreset,
                     onLongPressPreset = { deletingPreset = it.id },
+                    reorderable = true,
+                    scrollState = scrollState,
                 )
             }
         }

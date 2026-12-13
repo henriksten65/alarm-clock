@@ -94,6 +94,9 @@
     <string name="alarm_list">Liste des alarmes</string>
     <string name="show_skip_next">Afficher « Ignorer la prochaine »</string>
     <string name="show_skip_next_hint">Un bouton sur les alarmes répétées qui ignore seulement leur prochaine sonnerie.</string>
+    <string name="move_named_timer">Déplacer %1$s</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
     <string name="play_sound">Écouter le son</string>
     <string name="stop_sound">Arrêter le son</string>
     <string name="cant_play_sound">Impossible de lire ce son</string>

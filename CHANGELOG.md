@@ -5,6 +5,8 @@ What changed in each version of Alarm Clock, newest first. Releases with the sig
 
 ## Unreleased
 
+- Timers can be put in your own order: drag a timer's ≡ handle up or down (the list scrolls at its
+  top and bottom edge; screen readers get Move up / Move down).
 - When an alarm stops by itself (or is snoozed or dismissed) just as another alarm or timer goes
   off, e.g. two alarms set the auto-stop time apart, the second one now rings instead of being
   silenced and reported as missed.
