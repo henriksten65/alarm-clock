@@ -509,4 +509,23 @@ class TimerTest {
         Timer.add(context, minute, "D")
         assertEquals(listOf("B", "C", "A", "D"), Timer.timers(context).value.map { it.label })
     }
+
+    @Test
+    fun closestFirstPutsRingingThenRunningThenPausedThenStopped() {
+        val now = elapsed()
+        val timers = listOf(
+            TimerState(id = 1, label = "idle 3", durationMillis = 3 * minute),
+            TimerState(id = 2, label = "paused 5", status = TimerStatus.PAUSED, remainingMillis = 5 * minute),
+            TimerState(id = 3, label = "running 9", status = TimerStatus.RUNNING, endElapsed = now + 9 * minute),
+            TimerState(id = 4, label = "idle 1", durationMillis = minute),
+            TimerState(id = 5, label = "ringing", durationMillis = 10 * minute),
+            TimerState(id = 6, label = "paused 1", status = TimerStatus.PAUSED, remainingMillis = minute),
+            TimerState(id = 7, label = "running 2", status = TimerStatus.RUNNING, endElapsed = now + 2 * minute),
+            TimerState(id = 8, label = "idle 1 too", durationMillis = minute),
+        )
+        assertEquals(
+            listOf("ringing", "running 2", "running 9", "paused 1", "paused 5", "idle 1", "idle 1 too", "idle 3"),
+            closestFirst(timers, ringing = listOf(5)).map { it.label },
+        )
+    }
 }

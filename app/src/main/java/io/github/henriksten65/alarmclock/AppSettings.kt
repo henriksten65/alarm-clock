@@ -131,6 +131,15 @@ class AppSettings private constructor(context: Context) {
         prefs.edit { putBoolean(KEY_SHOW_SKIP_NEXT, enabled) }
     }
 
+    /** Whether the Timer tab lists the timers closest first ([closestFirst]) instead of in the user's order (off by default). */
+    private val _timersClosestFirst = MutableStateFlow(prefs.getBoolean(KEY_TIMERS_CLOSEST_FIRST, false))
+    val timersClosestFirst: StateFlow<Boolean> = _timersClosestFirst.asStateFlow()
+
+    fun setTimersClosestFirst(enabled: Boolean) {
+        _timersClosestFirst.value = enabled
+        prefs.edit { putBoolean(KEY_TIMERS_CLOSEST_FIRST, enabled) }
+    }
+
     /** Phone (1 2 3 at the top) or calculator (7 8 9 at the top) order for the number keypads. */
     private val _keypadLayout = MutableStateFlow(
         prefs.getString(KEY_KEYPAD_LAYOUT, null)
@@ -182,6 +191,7 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_KEYPAD_LAYOUT = "keypad_layout"
         private const val KEY_SHOW_SKIP_NEXT = "show_skip_next"
         private const val KEY_LAST_TAB = "last_tab"
+        private const val KEY_TIMERS_CLOSEST_FIRST = "timers_closest_first"
 
         @Volatile
         private var instance: AppSettings? = null

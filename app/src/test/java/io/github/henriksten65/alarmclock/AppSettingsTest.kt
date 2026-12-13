@@ -27,6 +27,7 @@ class AppSettingsTest {
         assertTrue(settings.vibrate.value)
         assertTrue(settings.gradualVolume.value)
         assertTrue(settings.showSkipNext.value)
+        assertFalse(settings.timersClosestFirst.value)
         assertEquals(ThemeMode.SYSTEM, settings.themeMode.value)
     }
 
@@ -41,6 +42,7 @@ class AppSettingsTest {
             setAutoStopMinutes(20)
             setVibrate(false)
             setShowSkipNext(false)
+            setTimersClosestFirst(true)
             setThemeMode(ThemeMode.DARK)
             assertEquals(TimeEntryMode.KEYBOARD, timeEntryMode.value)
             assertEquals(ThemeMode.DARK, themeMode.value)
@@ -57,6 +59,7 @@ class AppSettingsTest {
             assertEquals(20, autoStopMinutes.value)
             assertFalse(vibrate.value)
             assertFalse(showSkipNext.value)
+            assertTrue(timersClosestFirst.value)
             assertEquals(ThemeMode.DARK, themeMode.value)
         }
     }

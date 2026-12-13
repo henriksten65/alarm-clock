@@ -102,9 +102,13 @@ asks for features one at a time, tests them in the emulator, and then says
   Dragging at the top/bottom 64 dp scrolls the Timer tab's `ScrollState`. The handle consumes every event while
   dragging, also ones without movement: otherwise the `verticalScroll` took over a finger held at the edge and
   scrolled the whole way back (seen on the emulator). The drag counts from the down position (touch slop
-  included). TalkBack: custom actions Move up / Move down. Notifications still sort by timer id. Checked on the
-  emulator: drag down/up with edge scrolling (held still and with small movements), order kept across an app
-  restart, landscape. 379 tests.
+  included). TalkBack: custom actions Move up / Move down. Settings → Timer list → **Closest first**
+  (`AppSettings.timersClosestFirst`, off; `closestFirst()` in Timer.kt): ringing, running by `endElapsed`,
+  paused by time left, idle by set time, ties in the user's order; handles hidden. My choice, not the user's:
+  running before paused even with more time left (they're the ones that will ring), stated in the hint.
+  Notifications still sort by timer id. Checked on the emulator: drag down/up with edge scrolling (held still
+  and with small movements), order kept across an app restart, Closest first on/off, start/pause re-sorting,
+  landscape. 381 tests.
 - **Eighth review round (2026-12-09, version 3.22):** four review → fix rounds
   (`/review-fix-loop`, high effort). `Alarm.lastRang` (OffsetDateTime, JSON `"rang"`): the regular occurrence of a
   repeating alarm that last rang (set in `AlarmReceiver.onAlarmFired`, not for snooze rings);
@@ -195,7 +199,7 @@ asks for features one at a time, tests them in the emulator, and then says
 - GitHub Releases with the signed APK are kept for the **last three versions only** (older ones deleted
   2026-11-29 at the user's request; the git tags stay); see §3 for how they're made.
 - It builds and lints cleanly. Everything below was **tested by hand on the emulator**.
-  Since 2.5 there are automated tests (now **379**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
+  Since 2.5 there are automated tests (now **381**: `./gradlew testDebugUnitTest`, ~30 s, JVM +
   Robolectric; see README "Automated tests" and §7).
 - 2.6: screen-size, rotation, large-text and screen-reader fixes (§5 "Screens").
 - Version history: **`CHANGELOG.md`** (moved out of this file 2026-11-29). The 3.8 keypad easter egg is left

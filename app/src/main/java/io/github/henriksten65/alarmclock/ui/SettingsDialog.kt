@@ -90,6 +90,7 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
     val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val keypadLayout by settings.keypadLayout.collectAsStateWithLifecycle()
     val showSkipNext by settings.showSkipNext.collectAsStateWithLifecycle()
+    val timersClosestFirst by settings.timersClosestFirst.collectAsStateWithLifecycle()
 
     val pickers = rememberSoundPickers { AlarmSound.choose(context, settings, it) }
     val timerPickers = rememberSoundPickers { AlarmSound.chooseForTimers(context, settings, it) }
@@ -180,6 +181,12 @@ private fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
                 SettingsTitle(R.string.alarm_list)
                 SwitchRow(R.string.show_skip_next, checked = showSkipNext, onCheckedChange = settings::setShowSkipNext)
                 SettingsHint(R.string.show_skip_next_hint)
+
+                HorizontalDivider(Modifier.padding(vertical = 16.dp))
+
+                SettingsTitle(R.string.timer_list)
+                SwitchRow(R.string.timers_closest_first, checked = timersClosestFirst, onCheckedChange = settings::setTimersClosestFirst)
+                SettingsHint(R.string.timers_closest_first_hint)
 
                 HorizontalDivider(Modifier.padding(vertical = 16.dp))
 

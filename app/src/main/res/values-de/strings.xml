@@ -92,6 +92,9 @@
     <string name="alarm_list">Weckerliste</string>
     <string name="show_skip_next">„Nächsten auslassen“ anzeigen</string>
     <string name="show_skip_next_hint">Eine Schaltfläche bei wiederholten Weckern, die nur das nächste Klingeln auslässt.</string>
+    <string name="timer_list">Timerliste</string>
+    <string name="timers_closest_first">Nächste zuerst</string>
+    <string name="timers_closest_first_hint">Klingelnde und laufende Timer oben, der mit der wenigsten Restzeit zuerst. Wenn aus: ≡ an einem Timer ziehen, um sie selbst zu ordnen.</string>
     <string name="move_named_timer">%1$s verschieben</string>
     <string name="move_up">Nach oben</string>
     <string name="move_down">Nach unten</string>

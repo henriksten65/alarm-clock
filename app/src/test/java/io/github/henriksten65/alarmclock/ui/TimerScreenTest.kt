@@ -355,6 +355,26 @@ class TimerScreenTest {
     }
 
     @Test
+    fun closestFirstSortsTheListAndHidesTheHandles() {
+        Timer.add(context, 600_000L, "Rice")
+        Timer.add(context, 60_000L, "Tea")
+        Timer.add(context, 300_000L, "Eggs")
+        Timer.pause(context, 2)
+        TestSupport.settings.setTimersClosestFirst(true)
+        showTimer()
+        settle()
+        // Running ones by time left, then the paused one.
+        labelsOnScreen("Eggs", "Rice", "Tea")
+        compose.onNodeWithContentDescription("Move Tea timer").assertDoesNotExist()
+        // The order of their own is kept for when it's switched off.
+        assertEquals(listOf("Rice", "Tea", "Eggs"), timers().map { it.label })
+        TestSupport.settings.setTimersClosestFirst(false)
+        settle()
+        labelsOnScreen("Rice", "Tea", "Eggs")
+        compose.onNodeWithContentDescription("Move Tea timer").assertExists()
+    }
+
+    @Test
     fun aSingleTimerHasNoHandle() {
         Timer.add(context, 60_000L, "Tea")
         showTimer()

@@ -94,6 +94,9 @@
     <string name="alarm_list">Liste des alarmes</string>
     <string name="show_skip_next">Afficher « Ignorer la prochaine »</string>
     <string name="show_skip_next_hint">Un bouton sur les alarmes répétées qui ignore seulement leur prochaine sonnerie.</string>
+    <string name="timer_list">Liste des minuteurs</string>
+    <string name="timers_closest_first">Le plus proche d’abord</string>
+    <string name="timers_closest_first_hint">Les minuteurs qui sonnent ou tournent en haut, celui qui a le moins de temps restant en premier. Désactivé : faites glisser ≡ sur un minuteur pour les ranger vous-même.</string>
     <string name="move_named_timer">Déplacer %1$s</string>
     <string name="move_up">Monter</string>
     <string name="move_down">Descendre</string>

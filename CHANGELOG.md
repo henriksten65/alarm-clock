@@ -7,6 +7,8 @@ What changed in each version of Alarm Clock, newest first. Releases with the sig
 
 - Timers can be put in your own order: drag a timer's ≡ handle up or down (the list scrolls at its
   top and bottom edge; screen readers get Move up / Move down).
+- Settings → Timer list → Closest first: ringing timers at the top, then running ones by time left,
+  then paused ones, then the others by their set time.
 - When an alarm stops by itself (or is snoozed or dismissed) just as another alarm or timer goes
   off, e.g. two alarms set the auto-stop time apart, the second one now rings instead of being
   silenced and reported as missed.

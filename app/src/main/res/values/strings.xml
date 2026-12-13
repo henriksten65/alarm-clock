@@ -91,6 +91,9 @@
     <string name="alarm_list">Alarm list</string>
     <string name="show_skip_next">Show “Skip next”</string>
     <string name="show_skip_next_hint">A button on repeating alarms that skips just their next ring.</string>
+    <string name="timer_list">Timer list</string>
+    <string name="timers_closest_first">Closest first</string>
+    <string name="timers_closest_first_hint">Ringing and running timers at the top, the one with the least time left first. When off, drag ≡ on a timer to put them in your own order.</string>
     <string name="move_named_timer">Move %1$s</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>

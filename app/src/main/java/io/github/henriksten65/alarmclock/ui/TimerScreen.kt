@@ -39,6 +39,7 @@ import io.github.henriksten65.alarmclock.R
 import io.github.henriksten65.alarmclock.Timer
 import io.github.henriksten65.alarmclock.TimerPreset
 import io.github.henriksten65.alarmclock.TimerPresets
+import io.github.henriksten65.alarmclock.closestFirst
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,6 +49,7 @@ fun TimerScreen(modifier: Modifier = Modifier) {
     val lastDuration by Timer.lastDuration(context).collectAsStateWithLifecycle()
     val keypadLayout by AppSettings.getInstance(context).keypadLayout.collectAsStateWithLifecycle()
     val ringingTimerIds by AlarmService.ringingTimers.collectAsStateWithLifecycle()
+    val sortClosestFirst by AppSettings.getInstance(context).timersClosestFirst.collectAsStateWithLifecycle()
 
     // The keypad for a new timer: on its own when there are no timers, otherwise after "Add timer".
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -148,14 +150,14 @@ fun TimerScreen(modifier: Modifier = Modifier) {
                 )
             } else {
                 TimerList(
-                    timers = timers,
+                    timers = if (sortClosestFirst) closestFirst(timers, ringingTimerIds) else timers,
                     ringingTimerIds = ringingTimerIds,
                     onRename = { renaming = it },
                     onEdit = { editing = it },
                     presets = presets,
                     onPreset = startPreset,
                     onLongPressPreset = { deletingPreset = it.id },
-                    reorderable = true,
+                    reorderable = !sortClosestFirst,
                     scrollState = scrollState,
                 )
             }

@@ -428,6 +428,31 @@ object Timer {
     private const val KEY_LAST_DURATION = "duration"
 }
 
+/**
+ * The timers with the closest first (Settings → Timer list → Closest first): ringing ones ([ringing]
+ * ids), then running ones by time left, then paused ones by time left, then the rest by their set
+ * time. Running ones go before paused ones even with more time left: they are the ones that will
+ * ring. Equal ones keep the user's order. Running timers never pass each other, so the order
+ * changes only when a timer is started, paused, reset, extended or rings.
+ */
+fun closestFirst(timers: List<TimerState>, ringing: Collection<Int>): List<TimerState> =
+    timers.sortedWith(
+        compareBy<TimerState> {
+            when {
+                it.id in ringing -> 0
+                it.status == TimerStatus.RUNNING -> 1
+                it.status == TimerStatus.PAUSED -> 2
+                else -> 3
+            }
+        }.thenBy {
+            when (it.status) {
+                TimerStatus.RUNNING -> it.endElapsed
+                TimerStatus.PAUSED -> it.remainingMillis
+                TimerStatus.IDLE -> if (it.id in ringing) 0L else it.durationMillis
+            }
+        },
+    )
+
 /** "1:05:09", "5:09" or "0:09"; rounds up to whole seconds, so a running timer shows 0:00 only at the end. */
 fun formatDuration(millis: Long): String {
     val totalSeconds = (millis.coerceAtLeast(0L) + 999L) / 1000L
