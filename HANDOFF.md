@@ -1,6 +1,6 @@
 # Handoff — Android Alarm Clock app
 
-_Written 2026-11-20, last updated 2026-12-09 (version 3.22). Read this first, then `README.md`._
+_Written 2026-11-20, last updated 2026-12-13 (version 3.23). Read this first, then `README.md`._
 
 ## 1. Goal
 
@@ -79,7 +79,9 @@ asks for features one at a time, tests them in the emulator, and then says
   356 tests.
 - **Version 3.22** (`versionCode 38`), tagged `v3.22` and pushed 2026-12-09, no GitHub Release (not asked): the
   eighth review round below. 367 tests.
-- **Ninth review round (2026-12-10, after 3.22, committed, no version yet):** three review → fix rounds
+- **Version 3.23** (`versionCode 39`), tagged `v3.23` and pushed 2026-12-13 with a GitHub Release (the v3.18
+  Release deleted, so the last three are kept): the ninth review round and the timer order below. 381 tests.
+- **Ninth review round (2026-12-10, version 3.23):** three review → fix rounds
   (`/review-fix-loop`, strict, high effort). `AlarmService.stop` (from `AlarmScheduler.stopRinging`) stops through
   the running service with `stopSelfResult(lastStartId)`, and auto-stop does too: a plain `stopService`/`stopSelf`
   also killed a newer start already handed to the service (two alarms the auto-stop time apart), which then never
@@ -94,7 +96,7 @@ asks for features one at a time, tests them in the emulator, and then says
   auto-stop, the reboot-timer notice (boot count changed in prefs), the countdown after 75 s screen off. The
   refused-stop branch can't be forced on the emulator or in Robolectric (its `stopSelfResult` always succeeds).
   Also checked: editing a snoozed alarm's label keeps the snooze. 375 tests.
-- **Timer order (2026-12-13, after the ninth round, committed, no version yet):** the user asked for manual
+- **Timer order (2026-12-13, version 3.23):** the user asked for manual
   reordering of the timer list and an option for "closest (least time left) first". The stored list's order is
   the user's order (`Timer.move`; a new timer goes last). Drag the ≡ handle (`ui/Reorder.kt`: `ReorderState`,
   `DragHandle`): the Column keeps its order during the drag (the card follows the finger via `graphicsLayer`,

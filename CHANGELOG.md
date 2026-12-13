@@ -3,7 +3,7 @@
 What changed in each version of Alarm Clock, newest first. Releases with the signed APK are on
 [GitHub Releases](https://github.com/henriksten65/alarm-clock/releases).
 
-## Unreleased
+## 3.23
 
 - Timers can be put in your own order: drag a timer's ≡ handle up or down (the list scrolls at its
   top and bottom edge; screen readers get Move up / Move down).
