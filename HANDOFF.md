@@ -5,7 +5,7 @@ _Written 2026-11-20, last updated 2026-12-13 (version 3.23). Read this first, th
 ## 1. Goal
 
 The user is building a personal **Android alarm clock app** (Kotlin, Jetpack Compose,
-Material 3) in `/mnt/data2/dev/Claude/alarm`. It was started in a Claude desktop app
+Material 3) in `/mnt/data2/dev/Claude/code/alarm-clock`. It was started in a Claude desktop app
 conversation and has been developed in Claude Code since. There's no fixed spec: the user
 asks for features one at a time, tests them in the emulator, and then says
 **"Save this as version X"**.
@@ -518,13 +518,13 @@ when asked (§3).
 
 ## 10. Key artifacts
 
-- Repo: `/mnt/data2/dev/Claude/alarm` (branch `main`, tags `v1.0`–`v1.3`, `v2.0`–`v2.10`, `v3.0`–`v3.13`),
+- Repo: `/mnt/data2/dev/Claude/code/alarm-clock` (branch `main`, tags `v1.0`–`v1.3`, `v2.0`–`v2.10`, `v3.0`–`v3.13`),
   pushed to `github.com/henriksten65/alarm-clock`
 - `README.md`: user-facing feature list, layout, permissions (kept up to date with each change)
 - `HANDOFF.md`: this file
 - `tools/emulator/ui.py`, `tools/emulator/mkalarm.sh`: emulator UI helpers
 - `app/src/main/res/raw/fallback_alarm.wav`: bundled fallback sound
-- Session transcript PDFs: `/mnt/data2/dev/Claude/AlarmClock-2.4-session.pdf`,
+- Session transcript PDFs: `/mnt/data2/dev/Claude/notes/alarm-clock-sessions/AlarmClock-2.4-session.pdf`,
   `AlarmClock-2.7-session.pdf`, `AlarmClock-2.8-session.pdf` and `AlarmClock-2.9-session.pdf` (the
   2.5–2.9 session: tests, screens, translations, library upgrade, target SDK 37; the 2.7 and 2.8 ones
   are the same session up to those versions), kept **outside
